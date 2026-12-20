@@ -92,7 +92,9 @@
     "timeout_seconds": 60
   },
   "news_feeds": [
-    "https://www.aa.com.tr/tr/rss/default?cat=ekonomi"
+    "https://www.aa.com.tr/tr/rss/default?cat=ekonomi",
+    "https://www.bloomberght.com/rss",
+    "https://www.haberturk.com/rss/ekonomi.xml"
   ],
   "telegram": {
     "enabled": false,

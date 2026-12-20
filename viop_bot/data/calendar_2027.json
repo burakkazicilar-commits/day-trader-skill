@@ -1,0 +1,10 @@
+{
+  "_not": "Önemli veri ve karar saatleri. Bot bu saatlerin 30 dakika öncesi ve sonrasında yeni işlem açmaz. Kaynak: TCMB 2027 Para Politikası metni (Aralık 2026); Temmuz sonrası PPK tarihleri ile TÜİK enflasyon ve ABD veri tarihleri doğrulanınca aynı biçimde ekleyin: {\"date\": \"YYYY-AA-GG\", \"time\": \"SS:DD\", \"name\": \"...\", \"importance\": \"high\"}. VİOP vade sonu günleri otomatik eklenir.",
+  "events": [
+    {"date": "2027-01-21", "time": "14:00", "name": "TCMB PPK faiz kararı", "importance": "high"},
+    {"date": "2027-03-18", "time": "14:00", "name": "TCMB PPK faiz kararı", "importance": "high"},
+    {"date": "2027-04-22", "time": "14:00", "name": "TCMB PPK faiz kararı", "importance": "high"},
+    {"date": "2027-06-10", "time": "14:00", "name": "TCMB PPK faiz kararı", "importance": "high"},
+    {"date": "2027-07-22", "time": "14:00", "name": "TCMB PPK faiz kararı", "importance": "high"}
+  ]
+}
