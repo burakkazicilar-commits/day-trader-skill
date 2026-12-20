@@ -31,8 +31,13 @@ def _conf(c):
 
 def render_morning_report(bias, analysis, events, date, cfg):
     lines = ["SABAH RAPORU · %s" % date.strftime("%d.%m.%Y")]
-    if not analysis.get("_meta", {}).get("ok"):
-        lines.append("⚠ Claude analizi alınamadı (%s): bugün işlem yok." % analysis.get("_meta", {}).get("error"))
+    meta = analysis.get("_meta", {})
+    if meta.get("fallback"):
+        lines.append("⚠ Claude analizi alınamadı (%s): yön bugün yalnızca günlük trendden belirlendi." % meta.get("error"))
+    elif meta.get("backend") == "technical":
+        lines.append("Claude'suz mod: yön yalnızca günlük trendden belirlendi.")
+    elif not meta.get("ok"):
+        lines.append("⚠ Claude analizi alınamadı (%s): bugün işlem yok." % meta.get("error"))
     for k, b in bias.items():
         a = analysis.get(k, {})
         lines.append("%-6s %s (güven: %s, %d)  %s" % (NAMES.get(k, k), ARROW[b["direction"]], _conf(b["confidence"]),

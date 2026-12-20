@@ -45,15 +45,20 @@ MT5 yoksa bot Yahoo'nun yaklaşık 15 dakika gecikmeli spot verisiyle de çalı�
 
 ## 5. Claude ile sabah analizi
 
-Sabah raporunu Claude hazırlar. İki yol var, birini seç:
+Varsayılan yol **Claude Code**: senin Claude üyeliğinle (Pro/Max) çalışır, ek ücret yoktur.
 
-- **Önerilen:** Anthropic'in `ant` komut satırı aracıyla tarayıcıdan giriş: `ant auth login`
-  (Claude Console hesabı gerekir; claude.ai hesabından ayrıdır). Anahtar oluşturmana gerek kalmaz.
-- **Alternatif:** Claude Console'dan bir API anahtarı oluştur ve ortam değişkeni olarak kaydet:
-  `setx ANTHROPIC_API_KEY "anahtarın"` (sonra yeni bir komut penceresi aç).
+1. PowerShell'de: `irm https://claude.ai/install.ps1 | iex`
+2. Yeni bir pencerede `claude` yaz, açılan ekranda `/login` ile üyeliğinle giriş yap.
+3. `python -m viop_bot --check` (veya Kontrol.bat) giriş bilgisini ve ne zaman yenilenmesi gerektiğini gösterir.
 
-Anahtarı kimseyle paylaşma, sohbetlere yapıştırma, ayar dosyasına yazma. Analiz alınamazsa bot o gün işlem açmaz.
-Günlük maliyet yaklaşık birkaç sent düzeyindedir.
+Bot Claude Code'u çağırırken bilgisayardaki API anahtarlarını gizler; böylece her zaman üyeliğin kullanılır.
+Claude Code cevap veremezse (kurulu değil, giriş süresi dolmuş, kullanım limiti) o günün yönü yalnızca günlük
+trendden belirlenir (`analyst.fallback: "technical"`; `"none"` yaparsan o gün işlem açılmaz).
+
+Diğer seçenekler (`trader\config.json` içinde `analyst.backend`):
+- `"api"`: Claude API (Console hesabı, kullandıkça ücret; 2 haftalık test için yaklaşık 1-2 $), anahtar
+  `ANTHROPIC_API_KEY` ortam değişkeninde.
+- `"none"`: Claude'suz; yön yalnızca günlük trendden.
 
 ## 6. Telegram bildirimleri (isteğe bağlı)
 

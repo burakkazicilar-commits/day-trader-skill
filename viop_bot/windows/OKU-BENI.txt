@@ -10,10 +10,18 @@ BAŞLAMAK (bir kez)
 1) VIOP-Botu.exe dosyasına çift tıkla. Siyah bir pencere açılır ve birkaç
    saniye sonra tarayıcıda ofis ekranı açılır (http://127.0.0.1:8765).
    Açılmazsa bu adresi tarayıcına kendin yaz.
-2) Ofis ekranındaki "Kurulum" kutusuna Claude API anahtarını yaz ve Kaydet'e
-   bas. Anahtarı console.anthropic.com adresinden alırsın. Anahtar olmadan bot
-   sabah yönünü belirleyemez ve hiç işlem açmaz.
-   İstersen aynı kutuda Telegram bilgilerini de girebilirsin.
+2) Sabah analizi için Claude Code (Claude üyeliğinle çalışır, ek ücret yok):
+   a) Başlat menüsünden "PowerShell" aç, şu satırı yapıştırıp Enter'a bas:
+        irm https://claude.ai/install.ps1 | iex
+   b) PowerShell'i kapatıp yeniden aç, "claude" yaz ve Enter'a bas.
+      Açılan ekranda /login yaz, tarayıcıda Claude hesabınla (Pro/Max)
+      giriş yap. Sonra pencereyi kapatabilirsin.
+   c) Kontrol.bat'a çift tıkla: "Claude Code" satırında giriş bilgin görünmeli.
+   Claude Code yoksa ya da o sabah cevap veremezse (giriş süresi dolmuş,
+   kullanım limiti), bot o günün yönünü yalnızca günlük trendden belirler.
+   Giriş belirli aralıklarla yenilenmelidir; Kontrol.bat ne zaman biteceğini
+   gösterir. Bitince 2b adımını tekrarla.
+   İstersen ofis ekranındaki kutuya Telegram bilgilerini de girebilirsin.
 3) (Önerilir) GCM Yatırım'ın MetaTrader 5 programını kur, ücretsiz VİOP demo
    hesabıyla giriş yap ve açık bırak. Bot canlı vadeli fiyatlarını oradan okur
    (emir göndermez). MT5 açık değilse 15 dakika gecikmeli veriyle çalışır.

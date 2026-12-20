@@ -39,6 +39,7 @@ def good():
 class Analyst(unittest.TestCase):
     def setUp(self):
         self.cfg = load_config(None)
+        self.cfg["analyst"]["fallback"] = "none"   # these tests pin the no-fallback behaviour
 
     def test_analyst_parses_valid_response(self):
         fc = FakeClient(good())

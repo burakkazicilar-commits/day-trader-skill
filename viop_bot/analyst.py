@@ -1,9 +1,17 @@
 """Adım 3-4: Claude reads the context, calendar and headlines and gives each contract a daily direction.
 
-Any failure (no key, timeout, refusal, bad JSON) gives "neutral" for every contract, and the bot then opens
-no trade that day. The API key comes from the environment (ANTHROPIC_API_KEY or an `ant auth login` profile)."""
+Backends (config analyst.backend):
+  claude_code: the user's own Claude Code (`claude -p`), signed in with their Pro/Max subscription. API keys are
+               removed from its environment so the subscription, not API billing, is used.
+  api:         the Claude API (ANTHROPIC_API_KEY), billed per use.
+  none:        no Claude; the daily trend alone gives the direction.
+When Claude cannot answer (not installed, signed out, usage limit, bad answer), analyst.fallback "technical" uses the
+daily trend for that day; "none" makes the day neutral (no trades)."""
 
 import json
+import os
+import shutil
+import subprocess
 
 KEYS = ("XU030", "GOLD", "USD")
 DIRS = ("up", "down", "neutral")
@@ -64,13 +72,96 @@ def _prompt(context, events, headlines, limit):
                json.dumps(hl, ensure_ascii=False)))
 
 
+TECH_CONFIDENCE = 60
+
+
+def _technical(context, error=None, backend="none"):
+    out = {"summary": "Claude'suz: yön yalnızca günlük trendden belirlendi; haberler değerlendirilmedi."}
+    for k in KEYS:
+        tr = (context.get(k) or {}).get("daily_trend")
+        d = "up" if tr == 1 else "down" if tr == -1 else "neutral"
+        out[k] = {"direction": d, "confidence": TECH_CONFIDENCE if d != "neutral" else 0,
+                  "reasons": ["günlük trend (Süper Trend) %s" % ("yukarı" if tr == 1 else "aşağı")] if tr in (1, -1)
+                  else [], "risk_times": []}
+    out["_meta"] = {"model": None, "ok": backend == "none", "error": error, "fallback": backend != "none",
+                    "backend": "technical"}
+    return out
+
+
+def find_claude(cfg):
+    p = cfg["analyst"].get("claude_path") or shutil.which("claude")
+    if not p:
+        guess = os.path.join(os.path.expanduser("~"), ".local", "bin", "claude.exe")
+        p = guess if os.path.exists(guess) else None
+    return p
+
+
+def _run(cmd, stdin, env, timeout):
+    r = subprocess.run(cmd, input=stdin, env=env, timeout=timeout, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    return r.returncode, r.stdout
+
+
+def _from_text(text):
+    t = (text or "").strip()
+    i, j = t.find("{"), t.rfind("}")
+    return json.loads(t[i:j + 1]) if i >= 0 and j > i else None
+
+
+def _claude_code(context, events, headlines, cfg, runner):
+    a = cfg["analyst"]
+    path = find_claude(cfg)
+    if not path and runner is _run:
+        raise FileNotFoundError("Claude Code bulunamadı (kurulu değil ya da PATH'te yok)")
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    cmd = [path or "claude", "-p", "Aşağıdaki verilere göre bugünün analizini şemaya uygun JSON olarak ver.",
+           "--output-format", "json", "--tools", "", "--json-schema", json.dumps(SCHEMA, ensure_ascii=False),
+           "--system-prompt", SYSTEM, "--no-session-persistence"]
+    if a.get("claude_code_model"):
+        cmd += ["--model", a["claude_code_model"]]
+    code, out = runner(cmd, _prompt(context, events, headlines, a.get("max_headlines", 60)), env,
+                       a.get("claude_code_timeout_seconds", 300))
+    try:
+        res = json.loads(out)
+    except ValueError:
+        raise RuntimeError("Claude Code cevabı okunamadı (çıkış kodu %s): %s" % (code, (out or "")[:200]))
+    if res.get("is_error"):
+        raise RuntimeError("Claude Code: %s" % str(res.get("result"))[:200])
+    data = res.get("structured_output")
+    if data is None:
+        data = _from_text(res.get("result"))
+    return data, "claude-code"
+
+
 def _client(cfg):
     import anthropic
     return anthropic.Anthropic(timeout=float(cfg["analyst"].get("timeout_seconds", 60)), max_retries=2)
 
 
-def analyze(context, events, headlines, cfg, client=None):
+def _fail(context, error, model, cfg, backend):
+    if cfg["analyst"].get("fallback", "technical") == "technical":
+        return _technical(context, error, backend)
+    out = _neutral(error, model)
+    out["_meta"]["backend"] = backend
+    return out
+
+
+def analyze(context, events, headlines, cfg, client=None, runner=None):
     a = cfg["analyst"]
+    backend = "api" if client is not None else a.get("backend", "claude_code")
+    if backend == "none":
+        return _technical(context)
+    if backend == "claude_code":
+        try:
+            data, model = _claude_code(context, events, headlines, cfg, runner or _run)
+        except Exception as e:  # noqa: BLE001
+            return _fail(context, "%s: %s" % (type(e).__name__, e), "claude-code", cfg, backend)
+        if not _valid(data):
+            return _fail(context, "cevap beklenen biçimde değil", model, cfg, backend)
+        for k in KEYS:
+            data[k]["confidence"] = max(0, min(100, data[k]["confidence"]))
+        data["_meta"] = {"model": model, "ok": True, "error": None, "fallback": False, "backend": backend}
+        return data
     model = a["model"]
     try:
         client = client or _client(cfg)
@@ -84,16 +175,17 @@ def analyze(context, events, headlines, cfg, client=None):
             fallbacks="default",
         )
         if resp.stop_reason == "refusal":
-            return _neutral("Claude analizi reddetti", model)
+            return _fail(context, "Claude analizi reddetti", model, cfg, "api")
         if resp.stop_reason == "max_tokens":
-            return _neutral("cevap yarıda kesildi", model)
+            return _fail(context, "cevap yarıda kesildi", model, cfg, "api")
         text = next(b.text for b in resp.content if b.type == "text")
         data = json.loads(text)
-    except Exception as e:  # noqa: BLE001  (any failure means: no direction today)
-        return _neutral("%s: %s" % (type(e).__name__, e), model)
+    except Exception as e:  # noqa: BLE001
+        return _fail(context, "%s: %s" % (type(e).__name__, e), model, cfg, "api")
     if not _valid(data):
-        return _neutral("cevap beklenen biçimde değil", model)
+        return _fail(context, "cevap beklenen biçimde değil", model, cfg, "api")
     for k in KEYS:
         data[k]["confidence"] = max(0, min(100, data[k]["confidence"]))
-    data["_meta"] = {"model": getattr(resp, "model", model), "ok": True, "error": None}
+    data["_meta"] = {"model": getattr(resp, "model", model), "ok": True, "error": None, "fallback": False,
+                     "backend": "api"}
     return data

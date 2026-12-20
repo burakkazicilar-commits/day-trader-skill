@@ -22,7 +22,7 @@ jobs:
       - name: Testler
         run: |
           cd tests
-          python -m unittest test_viop_config test_viop_indicators test_viop_strategy test_viop_paper test_viop_risk test_viop_manager test_viop_feeds test_viop_context test_viop_analyst test_viop_state test_viop_engine test_viop_server test_viop_review_fixes test_viop_app
+          python -m unittest test_viop_config test_viop_indicators test_viop_strategy test_viop_paper test_viop_risk test_viop_manager test_viop_feeds test_viop_context test_viop_analyst test_viop_state test_viop_engine test_viop_server test_viop_review_fixes test_viop_app test_viop_demo test_viop_claude_code
       - name: Exe derle
         run: >
           pyinstaller --onefile --name VIOP-Botu --collect-all anthropic

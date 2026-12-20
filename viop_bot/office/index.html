@@ -73,12 +73,11 @@ ol.log time{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums
       <div class="card" id="setupCard" hidden>
         <h3>Kurulum</h3>
         <p id="setupMsg" class="note"></p>
-        <label>Claude API anahtarı (console.anthropic.com)<br><input id="kKey" type="password" autocomplete="off" style="width:100%"></label>
-        <details style="margin:8px 0"><summary>Telegram bildirimi (isteğe bağlı)</summary>
+        <details style="margin:8px 0" open><summary>Telegram bildirimi (isteğe bağlı)</summary>
           <label>Bot belirteci (@BotFather)<br><input id="kTok" type="password" autocomplete="off" style="width:100%"></label>
           <label>Sohbet numarası (@userinfobot)<br><input id="kChat" autocomplete="off" style="width:100%"></label></details>
         <button id="kSave" style="font:600 15px system-ui;min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer">Kaydet</button>
-        <p class="note">Anahtarlar bilgisayarının Windows kullanıcı ayarlarına kaydedilir, botun dosyalarına yazılmaz.</p>
+        <p class="note">Telegram bilgileri bilgisayarının Windows kullanıcı ayarlarına kaydedilir, botun dosyalarına yazılmaz.</p>
       </div>
       <div class="card"><h3>2 haftalık test</h3><div id="testCard">Test, ilk sabah raporuyla başlar.</div></div>
       <div class="card" id="deskCard"></div>
@@ -203,10 +202,12 @@ function chart(){const c=(snap&&snap.chart)||{},x=c.XU030,el=document.getElement
  el.innerHTML=g;document.getElementById('chartTitle').textContent=`Bugünün grafiği: XU030, ${day.split('-').reverse().join('.')} (1 saatlik mumlar)`}
 function setupCard(){const su=(snap&&snap.setup)||{},box=document.getElementById('setupCard');
  const demo=(snap&&snap.mode&&snap.mode.feed)==='fake';box.hidden=demo;
- if(!box.hidden)document.getElementById('setupMsg').textContent=su.claude?'Claude anahtarı kayıtlı.':'Claude anahtarı yok: bot sabah yönünü belirleyemez ve işlem açmaz. Anahtarını girip Kaydet\'e bas.'}
-document.getElementById('kSave').onclick=async()=>{const body={anthropic_key:kKey.value,telegram_token:kTok.value,telegram_chat:kChat.value};
+ if(!box.hidden){const m=document.getElementById('setupMsg');
+  if(su.backend==='claude_code')m.innerHTML=su.claude_code?'Claude Code bulundu: sabah analizi senin üyeliğinle yapılacak. Giriş yaptığından emin olmak için Kontrol.bat\'ı çalıştır.':'Claude Code bulunamadı. Kur: Başlat menüsünden PowerShell\'i aç ve şunu yapıştır: <code>irm https://claude.ai/install.ps1 | iex</code> Sonra yeni bir pencerede <code>claude</code> yaz, açılan ekranda <code>/login</code> ile üyeliğinle giriş yap. O zamana kadar yön sadece günlük trendden belirlenir.';
+  else m.textContent=su.backend==='none'?'Claude\'suz mod: yön günlük trendden belirlenir.':(su.claude?'Claude API anahtarı kayıtlı.':'Claude API anahtarı yok.')}}
+document.getElementById('kSave').onclick=async()=>{const body={telegram_token:kTok.value,telegram_chat:kChat.value};
  try{const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json','X-VIOP':'1'},body:JSON.stringify(body)});
-  document.getElementById('setupMsg').textContent=r.ok?'Kaydedildi. Yarın sabah 09:00 raporu Claude ile hazırlanacak.':'Kaydedilemedi.';kKey.value=kTok.value=kChat.value=''}
+  document.getElementById('setupMsg').textContent=r.ok?'Kaydedildi.':'Kaydedilemedi.';kTok.value=kChat.value=''}
  catch(e){document.getElementById('setupMsg').textContent='Bot çalışmıyor, kaydedilemedi.'}};
 function testCard(){const t=(snap&&snap.test)||{};if(!t.start)return;
  document.getElementById('testCard').innerHTML=`<div class="big ${cls(t.net_tl)}">${tl(t.net_tl)}</div><table>

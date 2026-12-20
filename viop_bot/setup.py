@@ -46,7 +46,11 @@ def apply_setup(data, cfg_path, env=None, save_env=save_user_env):
 
 
 def setup_status(cfg, env=None):
+    from .analyst import find_claude
     env = os.environ if env is None else env
-    return {"claude": bool(env.get("ANTHROPIC_API_KEY")),
+    backend = cfg.get("analyst", {}).get("backend", "claude_code")
+    return {"backend": backend, "claude_code": bool(find_claude(cfg)),
+            "claude": bool(find_claude(cfg)) if backend == "claude_code" else
+            bool(env.get("ANTHROPIC_API_KEY")) if backend == "api" else True,
             "telegram": bool(cfg.get("telegram", {}).get("enabled") and env.get("TELEGRAM_BOT_TOKEN")
                              and env.get("TELEGRAM_CHAT_ID"))}

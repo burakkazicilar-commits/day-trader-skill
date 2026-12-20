@@ -87,6 +87,11 @@
     "event_blackout_minutes": 30
   },
   "analyst": {
+    "backend": "claude_code",
+    "fallback": "technical",
+    "claude_path": "",
+    "claude_code_model": "",
+    "claude_code_timeout_seconds": 300,
     "model": "claude-opus-5-5",
     "effort": "medium",
     "max_headlines": 60,

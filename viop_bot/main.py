@@ -48,8 +48,26 @@ def check(cfg, feed):
                   " ayarını düzeltin" % (last[-1]["t"].strftime("%d.%m %H:%M") if last else "yok", now.strftime("%H:%M")))
         except Exception as e:  # noqa: BLE001
             print("  %-5s HATA: %s" % (key, e))
-    print("Claude anahtarı:", "var" if os.environ.get("ANTHROPIC_API_KEY") else
-          "ANTHROPIC_API_KEY yok (ant auth login ile giriş yapıldıysa sorun değil)")
+    backend = cfg["analyst"].get("backend", "claude_code")
+    print("Sabah analizi:", {"claude_code": "Claude Code (üyeliğin)", "api": "Claude API (ücretli)",
+                             "none": "Claude'suz (günlük trend)"}.get(backend, backend))
+    if backend == "claude_code":
+        from .analyst import find_claude
+        import subprocess
+        p = find_claude(cfg)
+        if not p:
+            print("  Claude Code bulunamadı. Kurmak için PowerShell'de: irm https://claude.ai/install.ps1 | iex")
+            print("  Sonra yeni bir pencerede: claude   ve açılan ekranda /login ile üyeliğinle giriş yap.")
+        else:
+            env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+            try:
+                r = subprocess.run([p, "auth", "status", "--text"], capture_output=True, text=True, encoding="utf-8",
+                                   errors="replace", timeout=30, env=env)
+                print("  Claude Code: %s\n  %s" % (p, (r.stdout or r.stderr).strip().replace("\n", "\n  ")))
+            except Exception as e:  # noqa: BLE001
+                print("  Claude Code çalıştırılamadı: %s" % e)
+    elif backend == "api":
+        print("  API anahtarı:", "var" if os.environ.get("ANTHROPIC_API_KEY") else "yok")
     print("Telegram:", "açık" if cfg["telegram"].get("enabled") and os.environ.get("TELEGRAM_BOT_TOKEN") else "kapalı")
     return 0
 
