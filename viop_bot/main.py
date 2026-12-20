@@ -54,7 +54,23 @@ def check(cfg, feed):
     return 0
 
 
+def _utf8_console():
+    """Windows consoles default to a code page without Turkish letters; print UTF-8 instead of crashing."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def main(argv=None):
+    _utf8_console()
     ap = argparse.ArgumentParser(prog="viop_bot", description="VİOP günlük analiz ve kâğıt işlem botu")
     ap.add_argument("--config", help="ayar dosyası (varsayılan: trader/config.json varsa o)")
     ap.add_argument("--feed", choices=["mt5", "yahoo"])

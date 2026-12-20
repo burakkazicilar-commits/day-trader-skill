@@ -68,6 +68,8 @@ def _open_later(url, delay=2.5):
 
 
 def run_app(argv=None, main_fn=bot_main, base_dir=None, open_browser=_open_later):
+    from .main import _utf8_console
+    _utf8_console()
     argv = list(sys.argv[1:] if argv is None else argv)
     base_dir = base_dir or (os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.getcwd())
     os.chdir(base_dir)

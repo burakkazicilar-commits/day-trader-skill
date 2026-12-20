@@ -143,3 +143,21 @@ class MainTests(unittest.TestCase):
     def test_check_with_fake_feed(self):
         from viop_bot.main import main
         self.assertEqual(main(["--fake", "--check"]), 0)
+
+
+class WindowsConsole(unittest.TestCase):
+    def test_turkish_output_on_cp1252_console(self):
+        import io
+        import sys
+        from viop_bot.main import main
+        buf = io.BytesIO()
+        fake = io.TextIOWrapper(buf, encoding="cp1252")
+        old = sys.stdout
+        sys.stdout = fake
+        try:
+            rc = main(["--fake", "--check"])
+            sys.stdout.flush()
+        finally:
+            sys.stdout = old
+        self.assertEqual(rc, 0)
+        self.assertIn("Ayar kontrolü", buf.getvalue().decode("utf-8"))
