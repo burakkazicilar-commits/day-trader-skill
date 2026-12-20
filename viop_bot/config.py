@@ -29,7 +29,7 @@ DEFAULTS = {
     "bias": {"min_bias_confidence": 55, "require_daily_trend_agreement": True},
     "risk": {"risk_per_trade_tl": 1000, "max_daily_loss_tl": 2000, "max_trades_per_day": 2, "max_contracts": 1},
     "events": {"event_blackout_minutes": 30},
-    "analyst": {"model": "claude-sonnet-5-5", "max_headlines": 60, "timeout_seconds": 60},
+    "analyst": {"model": "claude-opus-5-5", "effort": "medium", "max_headlines": 60, "timeout_seconds": 60},
     "news_feeds": ["https://www.aa.com.tr/tr/rss/default?cat=ekonomi", "https://www.bloomberght.com/rss",
                    "https://www.haberturk.com/rss/ekonomi.xml"],
     "telegram": {"enabled": False},
