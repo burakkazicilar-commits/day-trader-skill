@@ -1,4 +1,4 @@
-# VİOP günlük analiz ve işlem botu — tasarım
+# VİOP günlük analiz ve işlem botu: tasarım
 
 Tarih: 2026-12-20. Durum: kullanıcı kurguyu ve otomatik sabah analizini onayladı ("otomatik olsun, botu yazmaya başla").
 
@@ -43,7 +43,7 @@ kural bulunamadı. Sabah yön tahmininin isabeti geçmişte test edilemiyor (hab
     Kayma: yapılandırmadan, varsayılan 1 fiyat adımı/yön.
   - Komisyon: yapılandırmadan, varsayılan GCM benzeri yön başına %0,05 + borsa payı %0,004 + BSMV (%5 × komisyon).
   - Fiyat kaynağı: MT5 (GCM demo hesabının canlı VİOP fiyatları; emir gönderilmez). MT5 yoksa Yahoo (XU030.IS spot,
-    yaklaşık 15 dk gecikmeli) — kartta "gecikmeli spot veriyle" uyarısı.
+    yaklaşık 15 dk gecikmeli): kartta "gecikmeli spot veriyle" uyarısı.
 - MT5 demo hesabına gerçek emir gönderimi v1'de kapalı bir seçenek (`execution: "mt5_demo"`); gerçek hesapta emir
   yalnızca kullanıcının açıkça açtığı `live_trading_enabled` anahtarı ve MT5'ten doğrulanan hesap türüyle.
 - Her sabah tahmini akşam gerçekleşenle karşılaştırılır; isabet oranı birikir ve raporda gösterilir.
@@ -98,16 +98,16 @@ Repo: `burakkazicilar-commits/day-trader-skill`, yeni paket `viop_bot/` (mevcut 
 - `mt5_client.py`: MT5 arayüzü (bağlan, hesap bilgisi demo mu, sembol bilgisi, mumlar, pozisyonlar, emir gönder,
   stop/hedef değiştir, kapat). `fake_mt5.py`: testler için bellek içi sahte uygulama.
 - `indicators.py`: ATR (Wilder 14), Süper Trend (10, 3), mum toplama (1s → 4s, günlük).
-- `strategy.py`: kullanıcının kuralı — 1 saatlik kapanmış mumlarda Süper Trend yönünde, trende ters ≥ 2 mumluk
+- `strategy.py`: kullanıcının kuralı: 1 saatlik kapanmış mumlarda Süper Trend yönünde, trende ters ≥ 2 mumluk
   dalga, ardından yönde ve tüm dalgayı yutan mum (kapanışı dalganın ilk mumunun açılışının ötesinde, açılışı önceki
   mumun kapanışına yakın). Sinyal = yön + giriş referansı + ATR. Ayrıca gölge için kapanış teyitli kırılım (k=0,3).
-- `context.py`: piyasa durumu — önceki gün kapanış ve aralığı, günlük/4 saatlik Süper Trend, günlük SMA20/50,
+- `context.py`: piyasa durumu: önceki gün kapanış ve aralığı, günlük/4 saatlik Süper Trend, günlük SMA20/50,
   gece ES (S&P vadeli), USD/TRY, ons altın hareketi (Yahoo, `query1/2.finance.yahoo.com`) + MT5 kontrat fiyatları.
-- `news.py`: haber toplama — yapılandırmadaki RSS adresleri (ör. AA ekonomi, Bloomberg HT, KAP duyuruları varsa),
+- `news.py`: haber toplama: yapılandırmadaki RSS adresleri (ör. AA ekonomi, Bloomberg HT, KAP duyuruları varsa),
   son 24 saat; başlık + özet; zaman aşımına dayanıklı, başarısız kaynak atlanır.
 - `calendar.py`: `viop_bot/data/calendar_2027.json` (TCMB PPK, TÜİK TÜFE, FOMC, ABD istihdam vb. tarih ve saatleri;
   kullanıcı düzenleyebilir) + vade sonu günleri. Olay saatinin ± `event_blackout_minutes` aralığında yeni giriş yok.
-- `analyst.py`: Claude API çağrısı — bağlam + takvim + haberler → her kontrat için JSON (yön, güven, gerekçeler,
+- `analyst.py`: Claude API çağrısı: bağlam + takvim + haberler → her kontrat için JSON (yön, güven, gerekçeler,
   riskli saatler). Yapılandırılmış çıktı (şema) ile; model yapılandırmadan; hata/boş cevapta "nötr".
 - `bias.py`: nihai günlük yön = Claude yönü ile günlük teknik trendin (günlük Süper Trend) birleşimi: ikisi aynı
   yönde ve güven ≥ `min_bias_confidence` ise o yön; aksi halde "nötr" (işlem yok). (Adım 7'nin "genel gidişat" tanımı.)
@@ -117,12 +117,12 @@ Repo: `burakkazicilar-commits/day-trader-skill`, yeni paket `viop_bot/` (mevcut 
   `max_contracts`; 1 kontrat bile riski aşıyorsa işlem yok), teminat yeterliliği.
 - `manager.py`: açık pozisyon yönetimi (her `manage_seconds`): stop 2 ATR, hedef 4 ATR; kâr ≥ 1R → stop girişe;
   1R sonrası stop = giriş + %50 × tepe kâr; stop yalnızca kârlı yöne taşınır; `flat_by` saatinde kapat.
-- `paper.py` (varsayılan yürütücü): kâğıt işlem defteri — dolum kuralları, kayma, komisyon kalemleri, açık/kapalı
+- `paper.py` (varsayılan yürütücü): kâğıt işlem defteri: dolum kuralları, kayma, komisyon kalemleri, açık/kapalı
   işlemler, gün sonu kartı ve birikimli istatistik (işlem sayısı, kazanma oranı, ortalama kazanç/kayıp, net TL,
   en büyük düşüş). Her olay `trader/state/journal.jsonl`'a.
 - `executor.py`: (isteğe bağlı, v1'de kapalı) MT5 emir gönderimi; demo koruması (hesap demo değilse ve
   `live_trading_enabled` değilse emir yok). Gölge semboller için yalnızca kayıt.
-- `scorekeeper.py`: akşam 18:30 — sabah tahminleri ile gün sonu gerçekleşen yönü karşılaştır, isabet tablosunu güncelle;
+- `scorekeeper.py`: akşam 18:30: sabah tahminleri ile gün sonu gerçekleşen yönü karşılaştır, isabet tablosunu güncelle;
   günün işlem özeti.
 - `notify.py`: Telegram (isteğe bağlı; token ortam değişkeninde).
 - `state.py`: `trader/state/*.json` yazımı (atomik), ofis ekranı için tek `office.json` özeti.
