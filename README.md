@@ -214,3 +214,10 @@ tests/              unittest suite + offline fixtures
 ```
 
 MIT. Made by [Jake Schincariol](https://opusjake.ai).
+
+## VİOP botu (Türkçe)
+
+`viop_bot/` klasöründe Borsa İstanbul VİOP için günlük analiz ve kâğıt işlem botu var: her sabah haberleri,
+takvimi ve piyasayı inceleyip Claude ile günün yönünü çıkarır, BIST 30 vadelisinde Süper Trend + tüm dalgayı yutan
+mum kuralıyla kâğıt üzerinde işlem yapar, gün sonunda yaklaşık komisyonlu kâr/zarar kartını Telegram'a ve
+tarayıcıdaki animasyonlu ofis ekranına gönderir. Gerçek emir göndermez. Kurulum: `viop_bot/KURULUM.md`.

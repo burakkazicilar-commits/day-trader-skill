@@ -1,0 +1,2 @@
+anthropic
+MetaTrader5; platform_system == "Windows"
