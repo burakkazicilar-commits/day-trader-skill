@@ -186,6 +186,39 @@ office: {port: 8765}
 - Windows kurulum belgesi (`viop_bot/KURULUM.md`, Türkçe): Python, MT5, GCM demo hesabı, ortam değişkenleri,
   çalıştırma, Görev Zamanlayıcı ile otomatik başlatma.
 
+## Kural tanımının kesin hali (test edilen kod ile aynı)
+
+Kaynak: konuşmada kullanılan test betiği `bt8.py` (`signals(b, "all")`, `run(...)`), bu repoya
+`viop_bot/backtest.py` olarak taşınacak ve bir test, Yahoo XU030 saatlik verisinden (fikstür) 87 işlemi yeniden
+üretecek.
+- Mumlar: 1 saatlik; Yahoo spot XU030 verisinde mumlar seans hizalı (10:30, 11:30 … 17:30 başlangıçlı; 09:30 mumu
+  bayat açılış yüzünden atılır). MT5'te mumlar saat başı hizalıdır; v1 tarama zamanlayıcısı MT5'in kapanmış H1
+  mumlarını kullanır ve 10:00'dan önce başlayan mumları yok sayar (yapımcının kararı; Yahoo/MT5 farkı belgelenir).
+- Trende ters mum = renk (yükselişte kapanış < açılış; düşüşte kapanış > açılış). Dalga = sinyal mumundan hemen önce
+  art arda ≥ 2 ters renkli mum.
+- Sinyal mumu: trend yönünde renkli; yükselişte kapanış > son ters mumun açılışı VE kapanış > dalganın ilk mumunun
+  açılışı (tüm dalgayı yutar) VE açılış ≤ önceki kapanış × 1,0005 (düşüşte simetrik).
+- Süper Trend (ATR 10, çarpan 3); sinyal mumunda ve önceki mumda aynı yön olmalı.
+- Giriş: sonraki mumun açılışı. Stop/hedef sinyal mumundaki ATR(14, Wilder) ile. Seans sonunda kapat; günün son
+  mumundaki sinyal ertesi güne taşınmaz.
+- 4 saatlik mum: 1 saatlik mumlardan, gün başına iki mum (10:00–13:59, 14:00–17:59).
+- Test edilen kural sabah yönü filtresi, H4/D1 filtresi, 1R'de başabaş ve %50 kâr kilidi İÇERMİYORDU. v1 bunları
+  kullanıcının kurgusu gereği ekler; `backtest.py` hem "test edilen kural"ı hem "v1 tam kuralı"nı (sabah yönü yerine
+  günlük Süper Trend vekiliyle) raporlar, böylece filtrelerin işlem sayısını ve sonucu nasıl değiştirdiği görülür.
+
+## Veri kaynağı kararı (yapımcı)
+
+- Kâğıt işlem MT5 fiyatlarıyla yapılır. MT5 yoksa Yahoo (XU030.IS spot, gecikmeli) ile de çalışabilir; bu modda
+  çarpan, fiyat adımı ve teminat yapılandırmadaki `contract_specs` varsayılanlarından alınır (XU030: çarpan 10 TL,
+  adım 0,25), kart "gecikmeli spot veri, yapılandırma sözleşme bilgileri" uyarısı taşır. İki kaynak aynı gün
+  karıştırılmaz; kaynak her işlem kaydına yazılır. MT5 varsa sözleşme bilgileri her zaman MT5'ten okunur.
+
+## Ofis sayfasının kaynağı
+
+Mevcut "Trade ofisi" sayfası kullanıcının claude.ai artefaktı (slug `a6cb4ace-1967-489d-80c0-a07130b02b38`,
+"Trade ofisi"); içeriği okunup `viop_bot/office/index.html` olarak uyarlanır (11 masa, yürüyen çalışanlar, ekranlar,
+günlük; deneme akışı yerine `/api/state` verisi).
+
 ## Riskler ve açık noktalar
 
 - MT5'te GCM sembol adları ve vadeli sözleşme ayrıntıları çalışma anında doğrulanmalı; ilk çalıştırmada `--check`
