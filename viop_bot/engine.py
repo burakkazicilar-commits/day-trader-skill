@@ -56,7 +56,14 @@ class Engine:
         return events_for(now.date(), **kw)
 
     # -- the day -------------------------------------------------------------------------------------
+    def _j(self, event):
+        ev = dict(event)
+        if getattr(self, "now", None) is not None:
+            ev.setdefault("ts", self.now.isoformat(timespec="seconds"))
+        self.state.append_journal(ev)
+
     def tick(self, now):
+        self.now = now
         if now.weekday() >= 5:
             self.publish(now)
             return
@@ -100,7 +107,7 @@ class Engine:
                              "events": [dict(e, time=e["time"].isoformat()) for e in events],
                              "meta": analysis["_meta"], "context": ctx})
         record_forecast(st, now.date(), bias)
-        st.append_journal({"type": "morning", "bias": bias, "ok": analysis["_meta"]["ok"]})
+        self._j({"type": "morning", "bias": bias, "ok": analysis["_meta"]["ok"]})
         self._notify(text)
 
     def _bias(self, now, key):
@@ -116,7 +123,7 @@ class Engine:
             try:
                 bars = self.feed.closed_bars(key, "H1", 300, now)
             except Exception as e:  # noqa: BLE001
-                self.state.append_journal({"type": "feed_error", "symbol": key, "error": str(e)})
+                self._j({"type": "feed_error", "symbol": key, "error": str(e)})
                 continue
             if len(bars) < 30 or bars[-1]["t"].date() != now.date():
                 continue
@@ -134,7 +141,7 @@ class Engine:
             s = sig[0]
             side = s["side"]
             if not c.get("trade"):
-                self.state.append_journal({"type": "shadow_signal", "symbol": key, "side": side,
+                self._j({"type": "shadow_signal", "symbol": key, "side": side,
                                            "bar": bars[i]["t"].isoformat(), "note": "gölge: işlem yok"})
                 self.state.set_desk("entry", "done", "%s gölge sinyal kaydedildi" % key)
                 continue
@@ -153,7 +160,7 @@ class Engine:
             self.state.set_desk("risk", "working", "Kontrol")
             ok, why = check_entry(ctx, self.cfg)
             self.state.set_desk("risk", "done" if ok else "waiting", why)
-            self.state.append_journal({"type": "signal", "symbol": key, "side": side, "bar": bars[i]["t"].isoformat(),
+            self._j({"type": "signal", "symbol": key, "side": side, "bar": bars[i]["t"].isoformat(),
                                        "verdict": "GEÇER" if ok else "ENGELLE", "why": why})
             if not ok or price is None:
                 continue
@@ -165,13 +172,13 @@ class Engine:
             self.ledger.set_field(p["id"], initial_risk=abs(p["entry"] - stop), last_bar=bars[i]["t"].isoformat())
             self.state.set_desk("broker", "done", "Kâğıt defter: %s %s @ %.2f" % ("AL" if side > 0 else "SAT", key,
                                                                                p["entry"]))
-            self.state.append_journal({"type": "open", "symbol": key, "side": side, "qty": qty, "entry": p["entry"],
+            self._j({"type": "open", "symbol": key, "side": side, "qty": qty, "entry": p["entry"],
                                        "stop": stop, "target": target})
             self._notify("%s %s %d kontrat @ %.2f · stop %.2f · hedef %.2f (kâğıt işlem)" % (
                 "ALIŞ" if side > 0 else "SATIŞ", key, qty, p["entry"], stop, target))
 
     def _closed_note(self, c):
-        self.state.append_journal({"type": "close", "symbol": c["symbol"], "reason": c["close_reason"],
+        self._j({"type": "close", "symbol": c["symbol"], "reason": c["close_reason"],
                                    "exit": c["exit"], "net_tl": c["net_tl"]})
         self.state.set_desk("exit", "done", "%s kapandı (%s): %s" % (c["symbol"], c["close_reason"], _tl(c["net_tl"])))
         self._notify("%s pozisyonu kapandı (%s) · net %s" % (c["symbol"], c["close_reason"], _tl(c["net_tl"])))
@@ -202,7 +209,7 @@ class Engine:
                                cur["initial_stop"]), cur["peak_fav"], st_cfg)
                 if ns != cur["stop"]:
                     self.ledger.update_stop(p["id"], ns)
-                    self.state.append_journal({"type": "stop_moved", "symbol": key, "stop": ns})
+                    self._j({"type": "stop_moved", "symbol": key, "stop": ns})
             if closed:
                 self._closed_note(closed)
                 continue
@@ -234,7 +241,7 @@ class Engine:
         text = "Gün sonu\n" + "\n".join(lines)
         self.state.write("day_card", card)
         self.state.write("last_card", {"text": text, "card": card})
-        self.state.append_journal({"type": "day_card", "card": card})
+        self._j({"type": "day_card", "card": card})
         self.state.set_desk("timemachine", "done", "Kart hazır: %s" % _tl(card["net_tl"]))
         self._notify(text)
 

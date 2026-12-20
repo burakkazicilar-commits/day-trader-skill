@@ -1,0 +1,193 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade ofisi: VİOP botu</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#141619);--ink:light-dark(#17181a,#eceae6);--mute:light-dark(#5d5b57,#a4a29d);
+--panel:light-dark(#ffffff,#1e2126);--line:light-dark(#d3cfc8,#33373e);
+--wall:light-dark(#4a4f57,#0a0b0d);--hall:light-dark(#d8d3ca,#191b1f);--floorA:light-dark(#f3efe6,#22252b);--floorB:light-dark(#ebe6dc,#1d2025);
+--desk:light-dark(#c99a62,#5a4632);--deskEdge:light-dark(#e2bb88,#7a6046);--chair:light-dark(#3b3f46,#0f1012);
+--shadow:light-dark(rgba(40,30,20,.18),rgba(0,0,0,.45));--acc:#c8371e;--ok:#2f8a4e;--wait:#d49a12}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
+.band{padding:20px max(3vw,14px);max-width:1440px;margin:0 auto}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 12px}
+.live{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none;animation:pulse 1.2s infinite}
+.live.off i{background:var(--acc)}
+.live span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes pulse{50%{opacity:.25}}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.map{overflow-x:auto;border-radius:16px;background:var(--wall)}
+.map svg{display:block;width:100%;min-width:760px;height:auto}
+.desk{cursor:pointer}
+.bars,.bell,.ok,.leaf,.ringb g,.steam{transform-box:fill-box}
+.sc{opacity:.32;transition:opacity .4s}.desk.working .sc,.desk.waiting .sc{opacity:1}.desk.done .sc{opacity:.55}
+.sc *{animation-play-state:paused!important}.desk.working .sc *,.desk.waiting .sc *{animation-play-state:running!important}
+.mvx{animation:mvx 3s linear infinite}@keyframes mvx{to{transform:translateX(-176px)}}
+.mvy{animation:mvy 2.4s linear infinite}@keyframes mvy{to{transform:translateY(-42px)}}
+.fan{stroke-dasharray:130;stroke-dashoffset:130;animation:fan 2.2s ease-out infinite}@keyframes fan{60%,100%{stroke-dashoffset:0}}
+.bars{transform-origin:50% 100%;animation:bars .9s ease-in-out infinite alternate}@keyframes bars{from{transform:scaleY(.25)}}
+.chk{opacity:0;animation:chk 2.4s infinite}@keyframes chk{40%,100%{opacity:1}}
+.blk{animation:pulse .8s infinite}
+.bell{transform-origin:50% 0;animation:bell .5s ease-in-out infinite alternate}@keyframes bell{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.p.typing .a1{animation:typ .22s infinite alternate}.p.typing .a2{animation:typ .22s .11s infinite alternate}@keyframes typ{to{transform:translateY(5px)}}
+.p.typing .hd{animation:bob .9s ease-in-out infinite alternate}@keyframes bob{to{transform:translate(1.5px,1px)}}
+.legs{opacity:0}.p.walk .legs{opacity:1}
+.p.walk .l1{animation:leg .32s infinite alternate}.p.walk .l2{animation:leg .32s .16s infinite alternate}@keyframes leg{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
+.p.walk .arm{transform:translateY(18px)}.arm{transition:transform .2s}
+.fold{opacity:0}.p.carry .fold{opacity:1}.cup{opacity:0}.p.sip .cup{opacity:1}
+.bub{opacity:0;transition:opacity .25s;pointer-events:none}.desk.working .bub,.desk.waiting .bub{opacity:1}
+.ok{opacity:0;transform:scale(.2);transform-origin:50% 50%;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}.desk.done .ok{opacity:1;transform:scale(1)}
+.halo{opacity:0}.desk.waiting .halo{opacity:1;animation:pulse 1s infinite}
+.desk.sel .pick{opacity:1}.pick{opacity:0;transition:opacity .2s}
+.leaf{transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.steam{animation:steam 2s ease-out infinite}@keyframes steam{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){svg *,.live i{animation:none!important}}
+aside{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:20px;line-height:1.15;margin:0 0 6px}.card h3{font-size:15px;margin:0 0 6px}
+.room{font-size:13px;color:var(--mute);margin:0 0 8px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--bg)}
+.pill.working{background:var(--acc);color:#fff}.pill.done{background:var(--ok);color:#fff}.pill.waiting{background:var(--wait);color:#17181a}
+pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,Consolas,monospace;margin:0;max-height:260px;overflow:auto}
+.big{font-size:26px;font-weight:800}.pos{color:var(--ok)}.neg{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+ol.log{list-style:none;padding:0;margin:0;max-height:220px;overflow:auto;font-size:13px}ol.log li{padding:3px 0;border-bottom:1px solid var(--line)}
+ol.log time{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--mute)}
+</style></head><body>
+<div class="band">
+  <h1>Trade ofisi</h1>
+  <p class="sub">VİOP botunun 11 masası canlı: sabah raporu, strateji, risk ve kâğıt defter. Gerçek emir gönderilmez.</p>
+  <div class="live" id="liveBox"><i></i><span id="live">Bot durumu okunuyor…</span></div>
+  <div class="wrap">
+    <div class="map"><svg id="office" viewBox="0 0 1200 860" role="group" aria-label="Ofis planı"></svg></div>
+    <aside>
+      <div class="card" id="deskCard"></div>
+      <div class="card"><h3>Gün sonu kartı (kâğıt işlem)</h3><div id="dayCard"></div></div>
+      <div class="card"><h3>Açık pozisyon</h3><div id="posCard"></div></div>
+      <div class="card"><h3>Sabah raporu</h3><pre id="report">Henüz rapor yok.</pre></div>
+      <div class="card"><h3>Günlük</h3><ol class="log" id="log"></ol></div>
+      <p class="note">Yatırım tavsiyesi değildir. Kâğıt işlem: kararlar gerçek fiyatlarla, yaklaşık komisyonla deftere yazılır.</p>
+    </aside>
+  </div>
+</div>
+<script>
+{
+const A=[
+ {id:'scanner',n:'Grafik Tarayıcı',r:'Araştırma',c:'#2f6fd6',x:70,y:95,s:'candles',j:'Önceki günü, günlük ve 4 saatlik trendi, gece dünya piyasalarını (S&P vadeli, dolar/TL, ons altın) inceler.'},
+ {id:'news',n:'Haber Takipçisi',r:'Araştırma',c:'#d4532b',x:330,y:95,s:'text',j:'Son 24 saatin ekonomi haber başlıklarını RSS kaynaklarından okur.'},
+ {id:'analyst',n:'Sabah Analisti',r:'Araştırma',c:'#7a4fc9',x:70,y:300,s:'bars',j:'Claude ile her kontrat için günün yönünü ve güvenini çıkarır. Günlük trendle uyuşmayan yön nötr sayılır.'},
+ {id:'calendar',n:'Takvim Takipçisi',r:'Araştırma',c:'#1f8f8a',x:330,y:300,s:'text',j:'TCMB kararları ve vade sonu gibi önemli saatleri işaretler; o saatlerin 30 dk çevresinde yeni işlem yok.'},
+ {id:'entry',n:'Giriş Zamanlayıcı',r:'İşlem masası',c:'#e0a019',x:670,y:95,s:'candles',j:'Her 1 saatlik mum kapanışında stratejiye bakar: Süper Trend yönünde trende ters dalga ve tüm dalgayı yutan mum.'},
+ {id:'exit',n:'Çıkış Planlayıcı',r:'İşlem masası',c:'#3c9a47',x:930,y:95,s:'line',j:'Stop 2 ATR, hedef 4 ATR. 1R kârda stop girişe, sonra tepe kârın yarısı korunur. Seans sonunda kapatır.'},
+ {id:'timemachine',n:'Zaman Makinesi',r:'İşlem masası',c:'#c2378a',x:800,y:300,s:'fan',j:'Akşam sabah tahminini kapanışla karşılaştırır, yön isabetini tutar ve gün sonu kartını hazırlar.'},
+ {id:'budget',n:'Bütçe Yöneticisi',r:'Para ve risk',c:'#5a6b7d',x:70,y:600,s:'bars',j:'Kontrat sayısını işlem başı risk sınırına göre hesaplar.'},
+ {id:'risk',n:'Risk Yöneticisi',r:'Para ve risk',c:'#b3261e',x:330,y:600,s:'checks',j:'Sabah yönüne ters işlem yok, üst zaman dilimleri, saat, günlük zarar ve işlem sayısı: GEÇER ya da ENGELLE.'},
+ {id:'broker',n:'Kâğıt Defter',r:'Emir ve alarm',c:'#22324a',x:670,y:600,s:'ticket',j:'İşlemi gerçek fiyat ve yaklaşık VİOP komisyonuyla deftere yazar. Gerçek emir göndermez.'},
+ {id:'alerts',n:'Telegram',r:'Emir ve alarm',c:'#e2652a',x:930,y:600,s:'bell',j:'Sabah raporunu, işlemleri ve gün sonu kartını telefonuna gönderir.'}
+];
+const FLOW=['calendar','news','scanner','analyst','entry','risk','budget','broker','exit','alerts'];
+const by=Object.fromEntries(A.map(a=>[a.id,a]));
+const hair=['#2b1d14','#5b3a24','#111','#a0642c','#3d2b1f','#1a1a1a','#7b4a2a','#2b1d14','#c9a06b','#111','#4a3020'];
+const lbl={idle:'Boşta',working:'Çalışıyor',done:'Bitti',waiting:'Bekliyor'};
+const st={},pos={},away={},msg={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=(a,b)=>a+Math.random()*(b-a);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const svg=document.getElementById('office');
+let sel='entry',snap=null;
+A.forEach(a=>{st[a.id]='idle';pos[a.id]=seat(a.id);away[a.id]=null;msg[a.id]=''});
+function seat(id){const a=by[id];return{x:a.x+85,y:a.y+100}}
+function stand(id){const a=by[id];return{x:a.x+150,y:a.y+108}}
+function aisle(p){return p.y<220?278:p.y<480?496:778}
+function route(f,t){const a1=aisle(f),a2=aisle(t);
+ return a1===a2&&Math.abs(f.x-t.x)<600&&((f.x<596)===(t.x<596))?[{x:f.x,y:a1},{x:t.x,y:a1},t]:[{x:f.x,y:a1},{x:596,y:a1},{x:596,y:a2},{x:t.x,y:a2},t]}
+function screen(a){const k=a.s;let h='';
+ if(k==='candles'){let y=26;for(let i=0;i<32;i++){if(i%16===0)y=26;const o=y,c=y+R(-6,6);y=Math.max(16,Math.min(36,c));const up=c<o;h+=`<line x1="${43+i*11}" x2="${43+i*11}" y1="${Math.min(o,c)-3}" y2="${Math.max(o,c)+3}" stroke="${up?'#3fbf6a':'#e5533d'}"/><rect x="${41+i*11}" y="${Math.min(o,c)}" width="5" height="${Math.max(2,Math.abs(o-c))}" fill="${up?'#3fbf6a':'#e5533d'}"/>`}h=`<g class="mvx">${h}</g>`}
+ if(k==='text'){for(let i=0;i<12;i++)h+=`<rect x="45" y="${13+i*7}" width="${i%6===0?40:R(30,78)}" height="3" rx="1.5" fill="${i%6===0?a.c:'#9fb0c8'}"/>`;h=`<g class="mvy">${h}</g>`}
+ if(k==='line'){let y=30;const seq=[];for(let i=0;i<=16;i++){seq.push(y);y=Math.max(14,Math.min(38,y+R(-5,4)))}seq[16]=seq[0];const pts=[];for(let i=0;i<=32;i++)pts.push(`${41+i*11},${seq[i%16]}`);h=`<line x1="41" x2="129" y1="18" y2="18" stroke="#3fbf6a" stroke-dasharray="3 3"/><line x1="41" x2="129" y1="36" y2="36" stroke="#e5533d" stroke-dasharray="3 3"/><g class="mvx"><polyline points="${pts.join(' ')}" fill="none" stroke="${a.c}" stroke-width="2"/></g>`}
+ if(k==='fan'){for(let i=0;i<7;i++){let y=26;const p=['45,26'];for(let x=55;x<=125;x+=10){y=Math.max(12,Math.min(40,y+R(-5,5)));p.push(x+','+y)}h+=`<polyline class="fan" style="animation-delay:${i*.28}s" points="${p.join(' ')}" fill="none" stroke="${i%3?'#e58ac0':'#fff'}" stroke-width="1.2"/>`}}
+ if(k==='bars'){for(let i=0;i<7;i++){const hh=R(10,26);h+=`<rect class="bars" style="animation-delay:${i*.13}s" x="${47+i*11}" y="${40-hh}" width="7" height="${hh}" fill="${i===6?'#3fbf6a':a.c}"/>`}}
+ if(k==='checks'){for(let i=0;i<3;i++){h+=`<rect x="47" y="${13+i*9}" width="6" height="6" fill="none" stroke="#9fb0c8"/><rect x="58" y="${15+i*9}" width="${R(36,60)}" height="3" fill="#9fb0c8"/><path class="chk" style="animation-delay:${i*.5}s" d="M47 ${16+i*9} l3 3 l5 -7" stroke="#3fbf6a" stroke-width="2" fill="none"/>`}}
+ if(k==='ticket'){h=`<rect class="blk" x="58" y="13" width="54" height="26" rx="3" fill="none" stroke="#d49a12" stroke-width="2"/><rect x="63" y="19" width="30" height="3" fill="#fff"/><rect x="63" y="26" width="40" height="3" fill="#9fb0c8"/><rect x="63" y="32" width="22" height="3" fill="#9fb0c8"/>`}
+ if(k==='bell'){h=`<g class="bell"><path d="M85 13 c-8 0 -10 7 -10 14 l-3 5 h26 l-3 -5 c0 -7 -2 -14 -10 -14z" fill="#f2c94c"/><circle cx="85" cy="35" r="2.5" fill="#f2c94c"/></g>`}
+ return `<clipPath id="c-${a.id}"><rect x="41" y="10" width="88" height="32" rx="2"/></clipPath><g class="sc" clip-path="url(#c-${a.id})"><rect x="41" y="10" width="88" height="32" fill="#0e1420"/>${h}</g>`}
+function desk(a){return `<g class="desk" id="d-${a.id}" data-id="${a.id}" tabindex="0" role="button" aria-label="${esc(a.n)}" transform="translate(${a.x},${a.y})">
+ <rect class="pick" x="-12" y="-14" width="194" height="186" rx="14" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="7 6"/>
+ <rect class="halo" x="-6" y="-6" width="182" height="84" rx="12" fill="none" stroke="var(--wait)" stroke-width="5"/>
+ <rect x="5" y="8" width="170" height="72" rx="8" fill="var(--shadow)"/><rect x="0" y="0" width="170" height="72" rx="8" fill="var(--desk)"/>
+ <rect x="2" y="2" width="166" height="4" rx="2" fill="var(--deskEdge)"/><rect x="72" y="44" width="26" height="6" fill="#20242c"/>
+ <rect x="37" y="6" width="96" height="40" rx="4" fill="#1b1f27"/>${screen(a)}
+ <rect x="60" y="52" width="50" height="12" rx="2" fill="#d6d9df"/><circle cx="152" cy="24" r="7" fill="#f4f1ea"/><circle cx="152" cy="24" r="4" fill="#6b4226"/>
+ <rect x="8" y="44" width="28" height="18" rx="2" fill="#f7f4ec" transform="rotate(-8 22 53)"/><circle class="led" cx="14" cy="14" r="6" fill="#8b9099"/>
+ <circle cx="85" cy="104" r="26" fill="var(--chair)"/>
+ <text x="85" y="146" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${esc(a.n)}</text>
+ <text class="stx" x="85" y="163" text-anchor="middle" font-size="13" fill="var(--mute)">Boşta</text>
+ <g class="ok"><circle cx="166" cy="2" r="12" fill="var(--ok)"/><path d="M160 2 l4 4 l8 -9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+ <g class="bub"><rect x="-8" y="-46" width="186" height="30" rx="15" fill="var(--panel)" stroke="var(--line)"/><path d="M78 -17 L85 -8 L92 -17Z" fill="var(--panel)"/><text class="btx" x="85" y="-26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)"></text></g></g>`}
+function person(a,i){const p=pos[a.id];return `<g class="p" id="p-${a.id}" transform="translate(${p.x},${p.y})" pointer-events="none"><g class="pr">
+ <g class="legs"><ellipse class="l1" cx="-9" cy="8" rx="6" ry="9" fill="#2a2d33"/><ellipse class="l2" cx="9" cy="8" rx="6" ry="9" fill="#2a2d33"/></g>
+ <rect class="arm a1" x="-22" y="-36" width="9" height="32" rx="4.5" fill="${a.c}"/><rect class="arm a2" x="13" y="-36" width="9" height="32" rx="4.5" fill="${a.c}"/>
+ <ellipse cx="0" cy="-4" rx="27" ry="14" fill="${a.c}"/><circle class="hd" cx="0" cy="-12" r="12.5" fill="${hair[i]}"/>
+ <rect class="fold" x="-11" y="-46" width="22" height="16" rx="2" fill="#f2c94c" stroke="#a87a10"/>
+ <g class="cup"><circle cx="16" cy="-34" r="6" fill="#fff" stroke="#999"/><circle cx="16" cy="-34" r="3.5" fill="#6b4226"/></g></g></g>`}
+function plant(x,y){return `<ellipse cx="${x+4}" cy="${y+8}" rx="20" ry="9" fill="var(--shadow)"/><circle cx="${x}" cy="${y}" r="15" fill="#8a5a3a"/><g class="leaf"><circle cx="${x-7}" cy="${y-4}" r="11" fill="#3f8a4a"/><circle cx="${x+7}" cy="${y-3}" r="10" fill="#2f7a3c"/><circle cx="${x}" cy="${y-12}" r="9" fill="#4f9c58"/></g>`}
+function room(x,y,w,h,t,f){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(${f})"/><text x="${x+18}" y="${y+32}" font-size="17" font-weight="800" fill="var(--mute)">${t}</text>`}
+let wl='';{let y=30;const q=[];for(let i=0;i<=20;i++){q.push(y);y=Math.max(12,Math.min(46,y+R(-7,6)))}q[20]=q[0];const p=[];for(let i=0;i<=40;i++)p.push(`${1012+i*7},${352+q[i%20]-30}`);wl=p.join(' ')}
+svg.innerHTML=`<rect width="1200" height="860" fill="var(--wall)"/><rect x="10" y="10" width="1180" height="840" rx="12" fill="var(--hall)"/>
+ ${room(16,16,560,460,'Araştırma odası','--floorA')}${room(616,16,568,460,'İşlem masası','--floorB')}${room(16,516,560,328,'Para ve risk','--floorB')}${room(616,516,568,328,'Defter ve alarm','--floorA')}
+ <rect x="1000" y="322" width="160" height="62" rx="6" fill="#1b1f27"/><clipPath id="cw"><rect x="1006" y="328" width="148" height="50"/></clipPath>
+ <g clip-path="url(#cw)"><g class="mvx" style="animation-duration:6s"><polyline points="${wl}" fill="none" stroke="#3fbf6a" stroke-width="3"/></g></g>
+ <text x="1080" y="400" text-anchor="middle" font-size="12" fill="var(--mute)">duvar ekranı: XU030</text>
+ <circle cx="1146" cy="56" r="22" fill="#fff" stroke="#3b3f46" stroke-width="4"/><line id="hh" x1="1146" y1="56" x2="1146" y2="44" stroke="#17181a" stroke-width="3" stroke-linecap="round"/><line id="mh" x1="1146" y1="56" x2="1146" y2="38" stroke="#17181a" stroke-width="2" stroke-linecap="round"/>
+ <rect x="256" y="806" width="96" height="30" rx="6" fill="#3b3f46"/><rect x="266" y="812" width="22" height="18" rx="3" fill="#17181a"/><circle cx="330" cy="821" r="6" fill="#c8371e"/>
+ <path class="steam" d="M277 806 q-4 -6 0 -12 q4 -6 0 -12" stroke="var(--mute)" stroke-width="2" fill="none"/><text x="304" y="800" text-anchor="middle" font-size="12" fill="var(--mute)">kahve köşesi</text>
+ ${plant(556,50)}${plant(40,450)}${plant(1160,450)}${plant(556,820)}${plant(1160,820)}${A.map(desk).join('')}${A.map(person).join('')}`;
+const P=id=>document.getElementById('p-'+id),D=id=>document.getElementById('d-'+id);
+function place(id,p,ang){pos[id]=p;P(id).setAttribute('transform',`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);if(ang!=null)P(id).firstElementChild.setAttribute('transform',`rotate(${ang})`)}
+function walk(id,pts){return new Promise(res=>{const el=P(id);el.classList.add('walk');el.classList.remove('typing');let i=0;
+ const step=()=>{if(i>=pts.length){el.classList.remove('walk');res();return}const f={...pos[id]},t=pts[i],dx=t.x-f.x,dy=t.y-f.y,len=Math.hypot(dx,dy);if(len<1){i++;step();return}
+  const ang=Math.atan2(dx,-dy)*180/Math.PI,dur=RM?1:len/0.24;let t0=null;const fr=ts=>{t0??=ts;const k=Math.min(1,(ts-t0)/dur);place(id,{x:f.x+dx*k,y:f.y+dy*k},ang);if(k<1)requestAnimationFrame(fr);else{i++;step()}};requestAnimationFrame(fr)};step()})}
+async function goSit(id){await walk(id,route(pos[id],seat(id)));place(id,seat(id),0)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function setDesk(id,s,m){if(!by[id])return;const prev=st[id];st[id]=s;msg[id]=m||'';const g=D(id);g.classList.remove('working','done','waiting');if(s!=='idle')g.classList.add(s);
+ g.querySelector('.led').setAttribute('fill',{idle:'#8b9099',working:'#c8371e',done:'#2f8a4e',waiting:'#d49a12'}[s]||'#8b9099');
+ g.querySelector('.stx').textContent=lbl[s]||s;P(id).classList.toggle('typing',s==='working');g.querySelector('.btx').textContent=(m||'').slice(0,30);
+ if(prev==='working'&&s==='done')deliver(id)}
+async function deliver(a){const i=FLOW.indexOf(a);if(i<0||i===FLOW.length-1||away[a]||RM)return;const b=FLOW[i+1];const el=P(a);
+ away[a]=(async()=>{el.classList.add('carry');await walk(a,route(pos[a],stand(b)));el.classList.remove('carry');await wait(300);await goSit(a);away[a]=null})()}
+function pick(id){sel=id;document.querySelectorAll('.desk').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));panel()}
+const tl=v=>v==null?'-':(v>=0?'+':'')+Math.round(v).toLocaleString('tr-TR')+' TL';
+const cls=v=>v>0?'pos':v<0?'neg':'';
+const EV={morning:e=>'Sabah raporu hazır',signal:e=>`${e.symbol} sinyal (${e.side>0?'alış':'satış'}): ${e.verdict==='GEÇER'?'GEÇER':'ENGELLE, '+e.why}`,shadow_signal:e=>`${e.symbol} gölge sinyal (işlem yok)`,
+ open:e=>`${e.symbol} ${e.side>0?'ALIŞ':'SATIŞ'} @ ${e.entry.toFixed(2)}, stop ${e.stop.toFixed(2)}`,close:e=>`${e.symbol} kapandı (${e.reason}): ${tl(e.net_tl)}`,
+ stop_moved:e=>`${e.symbol} stop ${e.stop.toFixed(2)} seviyesine çekildi`,day_card:e=>`Gün sonu kartı: net ${tl(e.card.net_tl)}`,feed_error:e=>`${e.symbol} veri hatası: ${e.error}`};
+function panel(){const a=by[sel],s=st[sel];
+ document.getElementById('deskCard').innerHTML=`<h2>${esc(a.n)}</h2><p class="room">${esc(a.r)} · <span class="pill ${s}">${lbl[s]||s}</span></p><p>${esc(a.j)}</p>${msg[sel]?`<p class="note">Son durum: ${esc(msg[sel])}</p>`:''}`;
+ if(!snap)return;const c=snap.day_card||{};
+ document.getElementById('dayCard').innerHTML=c.date?`<div class="big ${cls(c.net_tl)}">${tl(c.net_tl)}</div><table>
+  <tr><td>İşlem / kazanan</td><td>${c.trades} / ${c.wins}</td></tr><tr><td>Brüt</td><td>${tl(c.gross_tl)}</td></tr><tr><td>Komisyon (yaklaşık)</td><td>-${Math.round(c.commission_tl).toLocaleString('tr-TR')} TL</td></tr>
+  <tr><td>Toplam net</td><td class="${cls(c.cum_net_tl)}">${tl(c.cum_net_tl)}</td></tr><tr><td>Kâğıt hesap</td><td>${Math.round(c.equity_tl).toLocaleString('tr-TR')} TL</td></tr><tr><td>Günün en büyük düşüşü</td><td>${Math.round(c.max_dd_tl).toLocaleString('tr-TR')} TL</td></tr></table>`:'Bugün kapanan işlem yok.';
+ const ps=snap.positions||[];document.getElementById('posCard').innerHTML=ps.length?ps.map(p=>`<table><tr><td>${esc(p.symbol)} ${p.side>0?'ALIŞ':'SATIŞ'} ${p.qty} kontrat</td><td class="${cls(p.live_tl)}">${tl(p.live_tl)}</td></tr>
+  <tr><td>Giriş</td><td>${p.entry.toFixed(2)}</td></tr><tr><td>Stop</td><td>${p.stop.toFixed(2)}</td></tr><tr><td>Hedef</td><td>${p.target.toFixed(2)}</td></tr><tr><td>Son fiyat</td><td>${p.price?p.price.toFixed(2):'-'}</td></tr></table>`).join(''):'Açık pozisyon yok.';
+ document.getElementById('report').textContent=snap.report||'Henüz rapor yok.';
+ const hr=snap.hit_rate||{};const hrs=Object.entries(hr).filter(([k,v])=>v.total).map(([k,v])=>`${k} yön isabeti ${v.hits}/${v.total}`).join(' · ');
+ document.getElementById('log').innerHTML=(hrs?`<li><b>${esc(hrs)}</b></li>`:'')+(snap.journal||[]).slice().reverse().map(e=>`<li><time>${esc((e.ts||'').slice(11,16))}</time>${esc((EV[e.type]||(x=>x.type))(e))}</li>`).join('')}
+svg.addEventListener('click',e=>{const g=e.target.closest('.desk');if(g)pick(g.dataset.id)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.desk');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}});
+async function poll(){const box=document.getElementById('liveBox'),live=document.getElementById('live');
+ try{const r=await fetch('/api/state',{cache:'no-store'});snap=await r.json();box.classList.remove('off');
+  for(const [id,d] of Object.entries(snap.desks||{}))if(st[id]!==d.status||msg[id]!==d.message)setDesk(id,d.status,d.message);
+  const last=(snap.journal||[]).slice(-1)[0];const m=snap.mode||{};
+  live.textContent=`Bot çalışıyor · veri: ${m.feed||'?'} · ${m.execution==='paper'?'kâğıt işlem':m.execution||''}`+(last?` · son: ${(EV[last.type]||(x=>x.type))(last)}`:'');panel()}
+ catch(e){box.classList.add('off');live.textContent='Bot çevrimdışı: python -m viop_bot --office ile başlatın.'}}
+setInterval(async()=>{if(RM)return;const c=A.filter(a=>st[a.id]!=='working'&&!away[a.id]);if(!c.length||Math.random()<.5)return;
+ const id=c[Math.floor(Math.random()*c.length)].id,el=P(id),spot={x:R(270,340),y:790};
+ away[id]=(async()=>{await walk(id,route(pos[id],spot));place(id,spot,0);el.classList.add('sip');await wait(R(2500,4000));el.classList.remove('sip');await goSit(id);away[id]=null})()},9000);
+const clk=()=>{const d=new Date(),h=(d.getHours()%12+d.getMinutes()/60)*30,m=d.getMinutes()*6;[['hh',h],['mh',m]].forEach(([i,a])=>document.getElementById(i).setAttribute('transform',`rotate(${a} 1146 56)`))};clk();setInterval(clk,20000);
+pick('entry');poll();setInterval(poll,5000);
+}
+</script></body></html>
