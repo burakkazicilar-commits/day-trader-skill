@@ -80,7 +80,9 @@ class YahooFeed:
         return session(self._chart(y))
 
     def closed_bars(self, key, timeframe, count, now):
-        return _tf(_closed(self._h1(key), now), timeframe)[-count:]
+        """Yahoo's index data runs ~15 minutes late: a bar counts as closed only once that delay has passed."""
+        delay = dt.timedelta(minutes=self.cfg.get("yahoo_delay_minutes", 15))
+        return _tf(_closed(self._h1(key), now - delay), timeframe)[-count:]
 
     def last_price(self, key):
         b = self._h1(key)
@@ -99,12 +101,13 @@ class MT5Feed:
 
     name = "mt5"
 
-    def __init__(self, cfg, server_utc_offset_hours=3):
+    def __init__(self, cfg):
         try:
             import MetaTrader5 as mt5
         except ImportError:
             raise FeedUnavailable("MetaTrader5 paketi yok (yalnızca Windows): pip install MetaTrader5")
-        self.mt5, self.cfg, self.off = mt5, cfg, dt.timedelta(hours=server_utc_offset_hours)
+        off = cfg.get("mt5", {}).get("server_utc_offset_hours", 3)
+        self.mt5, self.cfg, self.off = mt5, cfg, dt.timedelta(hours=off)
         kw = {}
         if os.environ.get("MT5_LOGIN"):
             kw = dict(login=int(os.environ["MT5_LOGIN"]), password=os.environ.get("MT5_PASSWORD", ""),
@@ -123,30 +126,39 @@ class MT5Feed:
         codes = [s.name for s in (self.mt5.symbols_get(group=prefix + "*") or []) if s.name[-4:].isdigit()]
         sym = pick_contract(codes, today, self.cfg["roll_days_before_expiry"])
         self.mt5.symbol_select(sym, True)
-        self._sym[key] = sym
+        self._sym[(key, today)] = sym
         return sym
 
-    def _rates(self, key, count):
-        sym = self._sym.get(key) or self.resolve_symbol(key)
+    def symbol_for(self, key, today=None):
+        """The contract to use today; resolved again every day so the bot rolls before expiry."""
+        today = today or dt.datetime.now(IST).date()
+        return self._sym.get((key, today)) or self.resolve_symbol(key, today)
+
+    def _rates(self, key, count, today=None):
+        sym = self.symbol_for(key, today)
         rates = self.mt5.copy_rates_from_pos(sym, self.mt5.TIMEFRAME_H1, 0, count + 1)
         out = []
         for r in rates if rates is not None else []:
             t = (dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(seconds=int(r["time"])) - self.off)
-            out.append(dict(t=t.astimezone(IST), o=float(r["open"]), h=float(r["high"]), l=float(r["low"]),
-                            c=float(r["close"])))
+            t = t.astimezone(IST)
+            if t.weekday() >= 5 or not 10 <= t.hour <= 17:   # day session only, like the tested rule
+                continue
+            out.append(dict(t=t, o=float(r["open"]), h=float(r["high"]), l=float(r["low"]), c=float(r["close"])))
         return out
 
     def closed_bars(self, key, timeframe, count, now):
-        n = count * (1 if timeframe == "H1" else 4 if timeframe == "H4" else 9)
-        return _tf(_closed(self._rates(key, n), now), timeframe)[-count:]
+        n = 3 * count * (1 if timeframe == "H1" else 4 if timeframe == "H4" else 9)
+        return _tf(_closed(self._rates(key, n, now.date()), now), timeframe)[-count:]
 
     def last_price(self, key):
-        sym = self._sym.get(key) or self.resolve_symbol(key)
+        sym = self.symbol_for(key)
         tick = self.mt5.symbol_info_tick(sym)
         return float(tick.last or tick.bid) if tick else None
 
     def contract_spec(self, key):
-        sym = self._sym.get(key) or self.resolve_symbol(key)
+        sym = self.symbol_for(key)
         info = self.mt5.symbol_info(sym)
+        if info is None:
+            raise FeedUnavailable("%s için sözleşme bilgisi alınamadı" % sym)
         return dict(multiplier=float(info.trade_contract_size), tick=float(info.trade_tick_size), source="mt5",
                     symbol=sym)

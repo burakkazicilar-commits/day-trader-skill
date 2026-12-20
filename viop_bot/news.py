@@ -5,6 +5,8 @@ import email.utils
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from .bars import IST
+
 
 def _http_text(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -25,9 +27,11 @@ def fetch_headlines(feeds, now, fetch=_http_text, hours=24, limit=60):
                 continue
             try:
                 pub = email.utils.parsedate_to_datetime(it.findtext("pubDate") or "")
-            except (TypeError, ValueError):
+                if pub.tzinfo is None:
+                    pub = pub.replace(tzinfo=IST)
+            except (TypeError, ValueError, AttributeError):
                 continue
-            if pub is None or not (now - dt.timedelta(hours=hours) <= pub <= now + dt.timedelta(minutes=5)):
+            if not (now - dt.timedelta(hours=hours) <= pub <= now + dt.timedelta(minutes=5)):
                 continue
             seen.add(title)
             out.append(dict(title=title, summary=(it.findtext("description") or "").strip()[:400],

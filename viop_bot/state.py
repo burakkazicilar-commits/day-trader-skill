@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import os
+import time
 
 from .bars import IST
 
@@ -31,7 +32,14 @@ class State:
         tmp = self._p(name) + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(obj, fh, ensure_ascii=False, indent=1, default=str)
-        os.replace(tmp, self._p(name))
+        for attempt in range(10):
+            try:
+                os.replace(tmp, self._p(name))
+                return
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
 
     def read(self, name, default):
         try:

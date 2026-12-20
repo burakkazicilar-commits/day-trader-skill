@@ -42,6 +42,10 @@ def check(cfg, feed):
     for key in cfg["contracts"]:
         try:
             print("  %-5s sembol=%s  sözleşme=%s" % (key, feed.resolve_symbol(key), feed.contract_spec(key)))
+            now = dt.datetime.now(IST)
+            last = feed.closed_bars(key, "H1", 1, now)
+            print("        son kapanmış saatlik mum: %s (şimdi %s); bir saatlik fark varsa mt5.server_utc_offset_hours"
+                  " ayarını düzeltin" % (last[-1]["t"].strftime("%d.%m %H:%M") if last else "yok", now.strftime("%H:%M")))
         except Exception as e:  # noqa: BLE001
             print("  %-5s HATA: %s" % (key, e))
     print("Claude anahtarı:", "var" if os.environ.get("ANTHROPIC_API_KEY") else
@@ -102,7 +106,7 @@ def main(argv=None):
             t = dt.datetime(last.year, last.month, last.day, 8, 50, tzinfo=IST)
             while t.hour < 19:
                 clock.t = t
-                engine.tick(t)
+                engine.safe_tick(t)
                 t += dt.timedelta(minutes=10)
                 if args.speed:
                     time.sleep(args.speed)
@@ -113,7 +117,7 @@ def main(argv=None):
                     time.sleep(1)
             return 0
         while True:
-            engine.tick(dt.datetime.now(IST))
+            engine.safe_tick(dt.datetime.now(IST))
             if args.once:
                 return 0
             time.sleep(cfg["loop_seconds"])

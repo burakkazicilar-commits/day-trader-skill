@@ -105,5 +105,9 @@
     "port": 8765
   },
   "loop_seconds": 20,
-  "state_dir": "trader/state"
+  "state_dir": "trader/state",
+  "mt5": {
+    "server_utc_offset_hours": 3
+  },
+  "yahoo_delay_minutes": 15
 }

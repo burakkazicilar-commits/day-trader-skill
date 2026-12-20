@@ -74,6 +74,9 @@ Günlük maliyet yaklaşık birkaç sent düzeyindedir.
 - `paper.start_equity_tl` (50000): kâğıt hesabın başlangıç parası.
 - `higher_timeframes` (["H4", "D1"]): üst zaman dilimi kontrolü.
 - `contracts.GOLD.trade` / `contracts.USD.trade` (false): altın ve dolar şimdilik sadece gölge kaydı.
+- `mt5.server_utc_offset_hours` (3): MT5 sunucusunun saat farkı. `--check` çıktısındaki "son kapanmış saatlik mum"
+  saati bir saat kaymışsa bu değeri 2 ya da 4 yap.
+- `yahoo_delay_minutes` (15): Yahoo verisinin gecikmesi; MT5 yoksa mumlar ancak bu kadar sonra kapanmış sayılır.
 
 ## 8. Kontrol et
 
@@ -98,14 +101,17 @@ Bir günün akışı:
 - pozisyon açıkken stop, hedef ve kâr koruma takibi; 17:55'te açık her şey kapanır
 - 18:30 gün sonu kartı ve sabah tahmininin isabeti
 
-Bot kapanıp açılırsa kaldığı yerden devam eder; kayıtlar `trader\state` klasöründedir.
+Bot kapanıp açılırsa kaldığı yerden devam eder; kayıtlar `trader\state` klasöründedir. Bot seans sonunda kapalıysa,
+ertesi gün açılır açılmaz önceki günden kalan kâğıt pozisyonu kapatır (pozisyon geceye taşınmaz).
 
 ## 10. Her sabah otomatik başlasın (Görev Zamanlayıcı)
 
 1. Başlat menüsünde **Görev Zamanlayıcı**'yı aç > "Temel Görev Oluştur".
 2. Ad: VİOP botu. Tetikleyici: Haftalık, Pazartesi-Cuma, saat 08:50.
 3. Eylem: Program başlat > `baslat.bat` dosyasını seç; "Başlangıç yeri" olarak `day-trader-skill` klasörünü yaz.
-4. Bilgisayarın o saatte açık olması ve MT5'in açılmış olması gerekir (MT5'i de Görev Zamanlayıcı ile 08:45'te
+4. Görevin "Özellikler > Ayarlar" sekmesinde "Görev başarısız olursa yeniden başlat" seçeneğini aç ve
+   "Görevi şu süreden uzun çalışırsa durdur" kutusunun işaretini kaldır.
+5. Bilgisayarın o saatte açık olması ve MT5'in açılmış olması gerekir (MT5'i de Görev Zamanlayıcı ile 08:45'te
    başlatabilirsin).
 
 ## Bu bot ne YAPMAZ

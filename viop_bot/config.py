@@ -20,6 +20,8 @@ DEFAULTS = {
         "USD": {"multiplier": 1000.0, "tick": 0.0001},
     },
     "roll_days_before_expiry": 2,
+    "mt5": {"server_utc_offset_hours": 3},
+    "yahoo_delay_minutes": 15,
     "session": {"morning_report": "09:00", "first_entry": "10:30", "no_entries_after": "17:00",
                 "flat_by": "17:55", "evaluate": "18:30"},
     "strategy": {"timeframe": "H1", "supertrend": [10, 3.0], "atr_period": 14, "min_wave": 2,

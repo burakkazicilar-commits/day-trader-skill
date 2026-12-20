@@ -62,6 +62,16 @@ class Engine:
             ev.setdefault("ts", self.now.isoformat(timespec="seconds"))
         self.state.append_journal(ev)
 
+    def safe_tick(self, now):
+        """tick(), but an error (network, file lock, broker data) is written to the journal and the bot goes on."""
+        try:
+            self.tick(now)
+        except Exception as e:  # noqa: BLE001
+            try:
+                self._j({"type": "error", "error": "%s: %s" % (type(e).__name__, e)})
+            except Exception:  # noqa: BLE001
+                pass
+
     def tick(self, now):
         self.now = now
         if now.weekday() >= 5:
@@ -187,8 +197,13 @@ class Engine:
         st_cfg = self.cfg["strategy"]
         for p in list(self.ledger.open_positions()):
             key, side = p["symbol"], p["side"]
-            self.state.set_desk("exit", "working", "%s stop/hedef takibi" % key)
             opened = dt.datetime.fromisoformat(p["opened"])
+            if opened.date() < now.date():   # the bot was down at flat_by: never carry a position overnight
+                px = self.feed.last_price(key)
+                self._closed_note(self.ledger.close(p["id"], px if px is not None else p["entry"], now,
+                                                    "önceki günden kalan"))
+                continue
+            self.state.set_desk("exit", "working", "%s stop/hedef takibi" % key)
             try:
                 bars = self.feed.closed_bars(key, "H1", 50, now)
             except Exception:  # noqa: BLE001
@@ -216,7 +231,8 @@ class Engine:
             price = self.feed.last_price(key)
             cur = self.ledger._get(p["id"])
             if price is not None and ((price <= cur["stop"]) if side > 0 else (price >= cur["stop"])):
-                self._closed_note(self.ledger.close(p["id"], cur["stop"], now, "stop"))
+                fill = min(price, cur["stop"]) if side > 0 else max(price, cur["stop"])   # a gap fills at the price
+                self._closed_note(self.ledger.close(p["id"], fill, now, "stop"))
             elif price is not None and should_flatten(now, self.cfg["session"]):
                 self._closed_note(self.ledger.close(p["id"], price, now, "seans sonu"))
 
