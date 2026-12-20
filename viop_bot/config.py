@@ -37,6 +37,7 @@ DEFAULTS = {
     "telegram": {"enabled": False},
     "office": {"port": 8765},
     "loop_seconds": 20,
+    "test_days": 10,
     "state_dir": "trader/state",
 }
 
@@ -54,7 +55,7 @@ def load_config(path=None):
     """Defaults, with the user's JSON file (if any) merged over them."""
     cfg = copy.deepcopy(DEFAULTS)
     if path:
-        with open(path, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8-sig") as fh:
             _merge(cfg, json.load(fh))
     return cfg
 

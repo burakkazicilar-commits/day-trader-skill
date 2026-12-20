@@ -1,40 +1,45 @@
-VİOP BOTU - HIZLI BAŞLANGIÇ
-===========================
+VİOP BOTU - 2 HAFTALIK KÂĞIT İŞLEM TESTİ
+=========================================
 
 Bu program BIST 30 vadelisinde senin stratejinle KÂĞIT ÜZERİNDE işlem yapar:
-gerçek emir göndermez. Kararları gerçek fiyatlarla verir, yaklaşık komisyonla
-deftere yazar ve gün sonunda kâr/zarar kartını gösterir. Yatırım tavsiyesi değildir.
+gerçek emir göndermez. Kararları canlı fiyatlarla verir, işlemleri yaklaşık
+komisyonla deftere yazar, her akşam gün sonu kartını, 10 işlem gününün
+sonunda da 2 haftalık test özetini gösterir. Yatırım tavsiyesi değildir.
 
-1) ÖNCE DEMOYU GÖR
-   Demo.bat dosyasına çift tıkla. Tarayıcıda ofis ekranı açılır ve kayıtlı bir
-   gün hızlandırılmış olarak oynar (internet, MT5, anahtar gerekmez).
-   Kapatmak için siyah pencereyi kapat.
+BAŞLAMAK (bir kez)
+1) VIOP-Botu.exe dosyasına çift tıkla. Siyah bir pencere açılır ve birkaç
+   saniye sonra tarayıcıda ofis ekranı açılır (http://127.0.0.1:8765).
+   Açılmazsa bu adresi tarayıcına kendin yaz.
+2) Ofis ekranındaki "Kurulum" kutusuna Claude API anahtarını yaz ve Kaydet'e
+   bas. Anahtarı console.anthropic.com adresinden alırsın. Anahtar olmadan bot
+   sabah yönünü belirleyemez ve hiç işlem açmaz.
+   İstersen aynı kutuda Telegram bilgilerini de girebilirsin.
+3) (Önerilir) GCM Yatırım'ın MetaTrader 5 programını kur, ücretsiz VİOP demo
+   hesabıyla giriş yap ve açık bırak. Bot canlı vadeli fiyatlarını oradan okur
+   (emir göndermez). MT5 açık değilse 15 dakika gecikmeli veriyle çalışır.
 
-2) GERÇEK KULLANIM
-   VIOP-Botu.exe dosyasına çift tıkla.
-   - İlk açılışta Claude API anahtarını ve istersen Telegram bilgilerini sorar
-     (bir kez). Anahtarı Claude Console'dan (console.anthropic.com) alırsın.
-   - Sonra tarayıcıda ofis ekranı açılır: http://127.0.0.1:8765
-   - Siyah pencere açık kaldığı sürece bot çalışır.
+2 HAFTA BOYUNCA HER İŞLEM GÜNÜ
+- Sabah 09:00'dan önce VIOP-Botu.exe'yi aç (veya Görev Zamanlayıcı ile
+  otomatik açtır) ve siyah pencereyi akşam 18:30'a kadar açık bırak.
+  Bilgisayar uyku moduna geçmesin.
+- 09:00 sabah raporu, 10:30-17:00 strateji taraması ve kâğıt işlem,
+  17:55 açık pozisyon kapanır, 18:30 gün sonu kartı.
+- Ofis ekranında: masaların çalışması, bugünün grafiği (giriş/çıkış
+  noktaları), açık pozisyonun anlık kâr/zararı, gün sonu kartı ve
+  "2 haftalık test" kartı (test günü, toplam net, kazanma oranı,
+  en büyük düşüş, sabah yön isabeti).
+- Bot bir gün açılmazsa sorun değil; o gün teste sayılmaz.
 
-   Her işlem günü:
-   09:00 sabah raporu, 10:30-17:00 strateji taraması (kâğıt işlem),
-   17:55 açık pozisyon kapanır, 18:30 gün sonu kartı.
+BİLMEN GEREKEN
+- Strateji seçici: ortalama ayda 1-2 işlem çıkarır. 2 haftada hiç işlem
+  olmayabilir. Bu durumda test kartı yine sabah yön isabetini gösterir.
+- Birkaç işlemlik sonuç, bir sistemin işe yaradığını kanıtlamaz.
 
-3) CANLI VİOP FİYATLARI İÇİN (önerilir)
-   GCM Yatırım'ın MetaTrader 5 programını kur, ücretsiz VİOP demo hesabıyla
-   giriş yap ve açık bırak. Bot fiyatları oradan okur (emir göndermez).
-   MT5 açık değilse bot 15 dakika gecikmeli Yahoo verisiyle çalışır.
-
-4) KONTROL
-   Kontrol.bat: MT5 bağlantısını, kontratı, Claude ve Telegram ayarlarını gösterir.
-
-5) AYARLAR
-   trader\config.json dosyasını Not Defteri ile açabilirsin:
-   - paper.commission_per_side_pct : aracı kurum komisyonun (onbinde 5 = 0.05)
-   - risk.risk_per_trade_tl        : tek işlemde en fazla zarar (TL)
-   - risk.max_daily_loss_tl        : günlük en fazla zarar (TL)
-   Kaydederken "UTF-8" seç.
+DİĞER DOSYALAR
+- Demo.bat: kayıtlı bir işlem gününü yaklaşık 4 dakikada canlı gibi
+  oynatır. Ekranı tanımak için; internet, MT5, anahtar gerekmez.
+- Kontrol.bat: MT5 bağlantısını, kontratı ve ayarları gösterir.
+- trader\config.json: komisyon oranı ve risk sınırları (Not Defteri ile aç).
 
 UYARI: Windows "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" >
 "Yine de çalıştır" ile açılır. Program imzasız olduğu için bu normaldir.

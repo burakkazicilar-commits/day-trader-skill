@@ -13,42 +13,26 @@ class App(unittest.TestCase):
         self.d = tempfile.mkdtemp()
         self.saved = []
 
-    def setup(self, answers, env=None):
-        it = iter(answers)
-        env = {} if env is None else env
-        app.first_run_setup(self.d, input_fn=lambda prompt="": next(it), env=env,
-                            save_env=lambda k, v: self.saved.append((k, v)), out=lambda *a: None)
-        return env
+    def test_double_click_asks_nothing_and_opens_office(self):
+        seen, opened = [], []
+        def no_input(*a):
+            raise AssertionError("console question asked")
+        rc = app.run_app([], main_fn=lambda a: seen.append(a) or 0, base_dir=self.d,
+                         open_browser=lambda url: opened.append(url), input_fn=no_input)
+        self.assertEqual((rc, seen, opened), (0, [["--office"]], ["http://127.0.0.1:8765"]))
+        self.assertTrue(os.path.exists(os.path.join(self.d, "trader", "config.json")))
 
-    def test_creates_config_from_example(self):
-        self.setup(["", "h"])
-        with open(os.path.join(self.d, "trader", "config.json"), encoding="utf-8") as fh:
-            cfg = json.load(fh)
-        self.assertEqual(cfg["execution"], "paper")
-
-    def test_saves_claude_key_to_user_environment_not_file(self):
-        env = self.setup(["sk-test-123", "h"])
-        self.assertIn(("ANTHROPIC_API_KEY", "sk-test-123"), self.saved)
-        self.assertEqual(env["ANTHROPIC_API_KEY"], "sk-test-123")
-        for root, _, files in os.walk(self.d):
-            for f in files:
-                with open(os.path.join(root, f), encoding="utf-8") as fh:
-                    self.assertNotIn("sk-test-123", fh.read(), f)
-
-    def test_telegram_answers_enable_it(self):
-        env = self.setup(["", "e", "123:abc", "42"])
-        self.assertEqual(env["TELEGRAM_BOT_TOKEN"], "123:abc")
-        with open(os.path.join(self.d, "trader", "config.json"), encoding="utf-8") as fh:
+    def test_apply_setup_sets_env_and_telegram(self):
+        env, saved = {}, []
+        cfgp = app.ensure_config(self.d)
+        app.apply_setup({"anthropic_key": " k1 ", "telegram_token": "t", "telegram_chat": "9"}, cfgp, env=env,
+                        save_env=lambda k, v: saved.append(k))
+        self.assertEqual(env["ANTHROPIC_API_KEY"], "k1")
+        self.assertEqual(sorted(saved), ["ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"])
+        with open(cfgp, encoding="utf-8") as fh:
             self.assertTrue(json.load(fh)["telegram"]["enabled"])
-
-    def test_second_run_asks_nothing(self):
-        self.setup(["", "h"])
-        app.first_run_setup(self.d, input_fn=lambda p="": self.fail("asked again"), env={}, save_env=None,
-                            out=lambda *a: None)
-
-    def test_existing_key_is_not_asked(self):
-        self.setup(["h"], env={"ANTHROPIC_API_KEY": "x"})
-        self.assertEqual([k for k, _ in self.saved], [])
+        with open(cfgp, encoding="utf-8") as fh:
+            self.assertNotIn("k1", fh.read())
 
     def test_args_are_passed_to_main(self):
         seen = []

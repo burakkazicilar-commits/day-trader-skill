@@ -79,7 +79,8 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="bağlantıları ve sözleşmeleri kontrol et, çık")
     ap.add_argument("--once", action="store_true", help="tek tur çalış, çık")
     ap.add_argument("--fake", action="store_true", help="demo: kayıtlı son günü tekrar oynat (internet/MT5 gerekmez)")
-    ap.add_argument("--speed", type=float, default=0.5, help="--fake: her 10 dakikalık adım arası saniye")
+    ap.add_argument("--speed", type=float, default=None,
+                    help="--fake: piyasada her 5 dakikalık adım için beklenen saniye (varsayılan 2: bir gün yaklaşık 4 dk)")
     ap.add_argument("--day", help="--fake: tekrar oynatılacak gün (YYYY-AA-GG); varsayılan kayıttaki son gün")
     args = ap.parse_args(argv)
 
@@ -113,19 +114,27 @@ def main(argv=None):
     server = None
     if args.office:
         from .server import serve
-        server = serve(state, port=cfg["office"]["port"])
+        from .setup import apply_setup, ensure_config, setup_status
+        cfg_file = path or (None if args.fake else ensure_config(os.getcwd()))
+
+        def _setup(data):
+            res = apply_setup(data, cfg_file)
+            if res["telegram"]:
+                cfg["telegram"]["enabled"] = True
+        server = serve(state, port=cfg["office"]["port"], setup_fn=_setup, setup_status=lambda: setup_status(cfg))
         print("Ofis ekranı: http://127.0.0.1:%d" % cfg["office"]["port"])
 
     try:
         if args.fake:
             last = (dt.date.fromisoformat(args.day) if args.day else feed.bars["XU030"][-1]["t"].date())
             t = dt.datetime(last.year, last.month, last.day, 8, 50, tzinfo=IST)
+            speed = 2.0 if args.speed is None else args.speed
             while t.hour < 19:
                 clock.t = t
                 engine.safe_tick(t)
-                t += dt.timedelta(minutes=10)
-                if args.speed:
-                    time.sleep(args.speed)
+                t += dt.timedelta(minutes=5)
+                if speed:
+                    time.sleep(speed)
             print(state.read("last_card", {}).get("text", ""))
             if server and not args.once:
                 print("Demo bitti. Ofis ekranı açık; kapatmak için Ctrl+C.")

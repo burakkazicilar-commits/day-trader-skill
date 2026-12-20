@@ -85,6 +85,15 @@ class EngineTests(unittest.TestCase):
         snap = state.office_snapshot()
         self.assertEqual(snap["day_card"]["trades"], 1)
 
+    def test_test_summary_after_a_day(self):
+        day = self.signal_day()
+        eng, ledger, state = self.make()
+        self.run_day(eng, day)
+        ts = state.office_snapshot()["test"]
+        self.assertEqual((ts["days"], ts["trades"], ts["target_days"]), (1, 1, 10))
+        self.assertIn("net_tl", ts)
+        self.assertTrue(any("Test günü 1/10" in p for p in self.posts), self.posts[-1])
+
     def test_engine_survives_empty_feed(self):
         eng, ledger, _ = self.make(feed_bars=[])
         self.run_day(eng, dt.date(2026, 12, 21))

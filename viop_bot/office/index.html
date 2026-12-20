@@ -63,8 +63,24 @@ ol.log time{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums
   <p class="sub">VİOP botunun 11 masası canlı: sabah raporu, strateji, risk ve kâğıt defter. Gerçek emir gönderilmez.</p>
   <div class="live" id="liveBox"><i></i><span id="live">Bot durumu okunuyor…</span></div>
   <div class="wrap">
-    <div class="map"><svg id="office" viewBox="0 0 1200 860" role="group" aria-label="Ofis planı"></svg></div>
+    <div style="display:grid;gap:14px">
+      <div class="map"><svg id="office" viewBox="0 0 1200 860" role="group" aria-label="Ofis planı"></svg></div>
+      <div class="card"><h3 id="chartTitle">Bugünün grafiği: XU030 (1 saatlik mumlar)</h3>
+        <svg id="chart" viewBox="0 0 900 280" style="width:100%;height:auto;display:block" role="img" aria-label="Gün içi fiyat grafiği"></svg>
+        <p class="note">▲ alış · ▼ satış girişi, ● çıkış. Kesikli çizgiler: kırmızı stop, yeşil hedef. Mavi nokta: son fiyat.</p></div>
+    </div>
     <aside>
+      <div class="card" id="setupCard" hidden>
+        <h3>Kurulum</h3>
+        <p id="setupMsg" class="note"></p>
+        <label>Claude API anahtarı (console.anthropic.com)<br><input id="kKey" type="password" autocomplete="off" style="width:100%"></label>
+        <details style="margin:8px 0"><summary>Telegram bildirimi (isteğe bağlı)</summary>
+          <label>Bot belirteci (@BotFather)<br><input id="kTok" type="password" autocomplete="off" style="width:100%"></label>
+          <label>Sohbet numarası (@userinfobot)<br><input id="kChat" autocomplete="off" style="width:100%"></label></details>
+        <button id="kSave" style="font:600 15px system-ui;min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer">Kaydet</button>
+        <p class="note">Anahtarlar bilgisayarının Windows kullanıcı ayarlarına kaydedilir, botun dosyalarına yazılmaz.</p>
+      </div>
+      <div class="card"><h3>2 haftalık test</h3><div id="testCard">Test, ilk sabah raporuyla başlar.</div></div>
       <div class="card" id="deskCard"></div>
       <div class="card"><h3>Gün sonu kartı (kâğıt işlem)</h3><div id="dayCard"></div></div>
       <div class="card"><h3>Açık pozisyon</h3><div id="posCard"></div></div>
@@ -165,7 +181,40 @@ const cls=v=>v>0?'pos':v<0?'neg':'';
 const EV={morning:e=>'Sabah raporu hazır',signal:e=>`${e.symbol} sinyal (${e.side>0?'alış':'satış'}): ${e.verdict==='GEÇER'?'GEÇER':'ENGELLE, '+e.why}`,shadow_signal:e=>`${e.symbol} gölge sinyal (işlem yok)`,
  open:e=>`${e.symbol} ${e.side>0?'ALIŞ':'SATIŞ'} @ ${e.entry.toFixed(2)}, stop ${e.stop.toFixed(2)}`,close:e=>`${e.symbol} kapandı (${e.reason}): ${tl(e.net_tl)}`,
  stop_moved:e=>`${e.symbol} stop ${e.stop.toFixed(2)} seviyesine çekildi`,day_card:e=>`Gün sonu kartı: net ${tl(e.card.net_tl)}`,feed_error:e=>`${e.symbol} veri hatası: ${e.error}`};
-function panel(){const a=by[sel],s=st[sel];
+function chart(){const c=(snap&&snap.chart)||{},x=c.XU030,el=document.getElementById('chart');
+ if(!x||!x.bars.length){el.innerHTML='<text x="450" y="140" text-anchor="middle" fill="currentColor" font-size="16">Seans açılınca mumlar burada görünecek</text>';return}
+ const W=900,H=280,L=60,Rr=20,T=14,B=30,day=x.bars[0].t.slice(0,10);
+ const tm=s=>{const d=new Date(s);return d.getUTCHours()*60+d.getUTCMinutes()+180};
+ const x0=600,x1=1080,X=m=>L+(Math.max(x0,Math.min(x1,m))-x0)/(x1-x0)*(W-L-Rr);
+ const vals=[];x.bars.forEach(b=>vals.push(b.h,b.l));if(x.price)vals.push(x.price);
+ x.trades.forEach(t=>{vals.push(t.entry);if(t.exit)vals.push(t.exit);if(!t.exit){vals.push(t.stop,t.target)}});
+ let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.08||5;lo-=pad;hi+=pad;const Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ let g='';for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${v.toFixed(0)}</text>`}
+ for(let h=10;h<=18;h++)g+=`<text x="${X(h*60)}" y="${H-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${h}:00</text>`;
+ const cw=(W-L-Rr)/8*.55;
+ x.bars.forEach(b=>{const m=tm(b.t),cx=X(m+30),up=b.c>=b.o,col=up?'#2f8a4e':'#c8371e';
+  g+=`<line x1="${cx}" x2="${cx}" y1="${Y(b.h)}" y2="${Y(b.l)}" stroke="${col}" stroke-width="2"/><rect x="${cx-cw/2}" y="${Y(Math.max(b.o,b.c))}" width="${cw}" height="${Math.max(2,Math.abs(Y(b.o)-Y(b.c)))}" fill="${col}" rx="2"/>`});
+ const nowM=c.now?tm(c.now):x1;
+ x.trades.forEach(t=>{const ex=X(tm(t.opened)),ey=Y(t.entry),endM=t.closed?tm(t.closed):nowM;
+  if(!t.exit){g+=`<line x1="${ex}" x2="${X(endM)}" y1="${Y(t.stop)}" y2="${Y(t.stop)}" stroke="#c8371e" stroke-dasharray="6 5" stroke-width="2"/><line x1="${ex}" x2="${X(endM)}" y1="${Y(t.target)}" y2="${Y(t.target)}" stroke="#2f8a4e" stroke-dasharray="6 5" stroke-width="2"/>`}
+  g+=t.side>0?`<path d="M${ex} ${ey-2} l-9 14 h18z" fill="#2f6fd6"/>`:`<path d="M${ex} ${ey+2} l-9 -14 h18z" fill="#e0a019"/>`;
+  if(t.exit){const xx=X(tm(t.closed)),xy=Y(t.exit);g+=`<line x1="${ex}" x2="${xx}" y1="${ey}" y2="${xy}" stroke="currentColor" opacity=".35" stroke-dasharray="3 4"/><circle cx="${xx}" cy="${xy}" r="7" fill="${(t.net_tl||0)>=0?'#2f8a4e':'#c8371e'}"/><text x="${xx}" y="${xy-12}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${tl(t.net_tl)}</text>`}});
+ if(x.price&&c.now&&c.now.slice(0,10)===day){g+=`<circle cx="${X(nowM)}" cy="${Y(x.price)}" r="6" fill="#2f6fd6" stroke="#fff" stroke-width="2"/><text x="${X(nowM)+10}" y="${Y(x.price)+4}" font-size="12" font-weight="700" fill="currentColor">${x.price.toFixed(2)}</text>`}
+ el.innerHTML=g;document.getElementById('chartTitle').textContent=`Bugünün grafiği: XU030, ${day.split('-').reverse().join('.')} (1 saatlik mumlar)`}
+function setupCard(){const su=(snap&&snap.setup)||{},box=document.getElementById('setupCard');
+ const demo=(snap&&snap.mode&&snap.mode.feed)==='fake';box.hidden=demo;
+ if(!box.hidden)document.getElementById('setupMsg').textContent=su.claude?'Claude anahtarı kayıtlı.':'Claude anahtarı yok: bot sabah yönünü belirleyemez ve işlem açmaz. Anahtarını girip Kaydet\'e bas.'}
+document.getElementById('kSave').onclick=async()=>{const body={anthropic_key:kKey.value,telegram_token:kTok.value,telegram_chat:kChat.value};
+ try{const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json','X-VIOP':'1'},body:JSON.stringify(body)});
+  document.getElementById('setupMsg').textContent=r.ok?'Kaydedildi. Yarın sabah 09:00 raporu Claude ile hazırlanacak.':'Kaydedilemedi.';kKey.value=kTok.value=kChat.value=''}
+ catch(e){document.getElementById('setupMsg').textContent='Bot çalışmıyor, kaydedilemedi.'}};
+function testCard(){const t=(snap&&snap.test)||{};if(!t.start)return;
+ document.getElementById('testCard').innerHTML=`<div class="big ${cls(t.net_tl)}">${tl(t.net_tl)}</div><table>
+  <tr><td>Test günü</td><td>${t.days} / ${t.target_days}</td></tr><tr><td>İşlem / kazanan</td><td>${t.trades} / ${t.wins}${t.win_rate!=null?' (%'+Math.round(100*t.win_rate)+')':''}</td></tr>
+  <tr><td>Ortalama kazanç / kayıp</td><td>${t.avg_win_tl!=null?tl(t.avg_win_tl):'-'} / ${t.avg_loss_tl!=null?'-'+Math.round(t.avg_loss_tl).toLocaleString('tr-TR')+' TL':'-'}</td></tr>
+  <tr><td>Komisyon toplamı</td><td>-${Math.round(t.fees_tl||0).toLocaleString('tr-TR')} TL</td></tr><tr><td>En büyük düşüş</td><td>${Math.round(t.max_dd_tl||0).toLocaleString('tr-TR')} TL</td></tr>
+  <tr><td>Sabah yön isabeti</td><td>${t.direction_hits} / ${t.direction_total}</td></tr></table><p class="note">Başlangıç: ${t.start.split('-').reverse().join('.')}</p>`}
+function panel(){const a=by[sel],s=st[sel];chart();setupCard();testCard();
  document.getElementById('deskCard').innerHTML=`<h2>${esc(a.n)}</h2><p class="room">${esc(a.r)} · <span class="pill ${s}">${lbl[s]||s}</span></p><p>${esc(a.j)}</p>${msg[sel]?`<p class="note">Son durum: ${esc(msg[sel])}</p>`:''}`;
  if(!snap)return;const c=snap.day_card||{};
  document.getElementById('dayCard').innerHTML=c.date?`<div class="big ${cls(c.net_tl)}">${tl(c.net_tl)}</div><table>
@@ -182,12 +231,12 @@ async function poll(){const box=document.getElementById('liveBox'),live=document
  try{const r=await fetch('/api/state',{cache:'no-store'});snap=await r.json();box.classList.remove('off');
   for(const [id,d] of Object.entries(snap.desks||{}))if(st[id]!==d.status||msg[id]!==d.message)setDesk(id,d.status,d.message);
   const last=(snap.journal||[]).slice(-1)[0];const m=snap.mode||{};
-  live.textContent=`Bot çalışıyor · veri: ${m.feed||'?'} · ${m.execution==='paper'?'kâğıt işlem':m.execution||''}`+(last?` · son: ${(EV[last.type]||(x=>x.type))(last)}`:'');panel()}
+  live.textContent=`${m.now?'Saat '+m.now.slice(11,16)+(m.feed==='fake'?' (demo)':'')+' · ':''}Bot çalışıyor · veri: ${m.feed||'?'} · ${m.execution==='paper'?'kâğıt işlem':m.execution||''}`+(last?` · son: ${(EV[last.type]||(x=>x.type))(last)}`:'');panel()}
  catch(e){box.classList.add('off');live.textContent='Bot çevrimdışı: python -m viop_bot --office ile başlatın.'}}
 setInterval(async()=>{if(RM)return;const c=A.filter(a=>st[a.id]!=='working'&&!away[a.id]);if(!c.length||Math.random()<.5)return;
  const id=c[Math.floor(Math.random()*c.length)].id,el=P(id),spot={x:R(270,340),y:790};
  away[id]=(async()=>{await walk(id,route(pos[id],spot));place(id,spot,0);el.classList.add('sip');await wait(R(2500,4000));el.classList.remove('sip');await goSit(id);away[id]=null})()},9000);
 const clk=()=>{const d=new Date(),h=(d.getHours()%12+d.getMinutes()/60)*30,m=d.getMinutes()*6;[['hh',h],['mh',m]].forEach(([i,a])=>document.getElementById(i).setAttribute('transform',`rotate(${a} 1146 56)`))};clk();setInterval(clk,20000);
-pick('entry');poll();setInterval(poll,5000);
+pick('entry');poll();setInterval(poll,2000);
 }
 </script></body></html>

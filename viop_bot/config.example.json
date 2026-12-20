@@ -109,5 +109,6 @@
   "mt5": {
     "server_utc_offset_hours": 3
   },
-  "yahoo_delay_minutes": 15
+  "yahoo_delay_minutes": 15,
+  "test_days": 10
 }

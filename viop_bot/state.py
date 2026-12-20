@@ -85,4 +85,6 @@ class State:
             "hit_rate": hit_rate(self),
             "journal": self.journal_tail(30),
             "mode": self.read("mode", {}),
+            "chart": self.read("chart", {}),
+            "test": self.read("test_summary", {}),
         }

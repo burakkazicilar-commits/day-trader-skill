@@ -117,6 +117,8 @@ class Engine:
                              "events": [dict(e, time=e["time"].isoformat()) for e in events],
                              "meta": analysis["_meta"], "context": ctx})
         record_forecast(st, now.date(), bias)
+        if not st.read("test", {}).get("start"):
+            st.write("test", {"start": now.date().isoformat()})
         self._j({"type": "morning", "bias": bias, "ok": analysis["_meta"]["ok"]})
         self._notify(text)
 
@@ -236,6 +238,39 @@ class Engine:
             elif price is not None and should_flatten(now, self.cfg["session"]):
                 self._closed_note(self.ledger.close(p["id"], price, now, "seans sonu"))
 
+    def test_summary(self, now):
+        """The running paper test: every trading day since the first morning report."""
+        t = self.state.read("test", {})
+        if not t.get("start"):
+            t = {"start": now.date().isoformat()}
+            self.state.write("test", t)
+        start = t["start"]
+        days = sorted(d for d in self.state.read("results", {}) if d >= start)
+        closed = sorted((p for p in self.ledger.closed() if p["closed"][:10] >= start), key=lambda p: p["closed"])
+        nets = [p["net_tl"] for p in closed]
+        wins, losses = [x for x in nets if x > 0], [-x for x in nets if x <= 0]
+        eq = pk = dd = 0.0
+        for x in nets:
+            eq += x
+            pk = max(pk, eq)
+            dd = max(dd, pk - eq)
+        hits = total = 0
+        for d, r in self.state.read("results", {}).items():
+            if d < start:
+                continue
+            for k, fc in r["forecast"].items():
+                act = r["actual"].get(k)
+                if fc != "neutral" and act is not None:
+                    total += 1
+                    hits += int(fc == act)
+        s = dict(start=start, days=len(days), target_days=int(self.cfg.get("test_days", 10)), trades=len(nets),
+                 wins=len(wins), win_rate=(len(wins) / len(nets)) if nets else None, net_tl=sum(nets),
+                 avg_win_tl=(sum(wins) / len(wins)) if wins else None,
+                 avg_loss_tl=(sum(losses) / len(losses)) if losses else None,
+                 fees_tl=sum(p["fees_tl"] for p in closed), max_dd_tl=dd, direction_hits=hits, direction_total=total)
+        self.state.write("test_summary", s)
+        return s
+
     def evaluate(self, now):
         self.state.set_desk("timemachine", "working", "Sabah tahmini ile kapanış karşılaştırılıyor")
         res = evaluate_day(self.state, now.date(), self.feed, now)
@@ -252,6 +287,22 @@ class Engine:
         for k, r in hr.items():
             if r["total"]:
                 lines.append("%s yön isabeti: %d/%d" % (k, r["hits"], r["total"]))
+        if not self.state.read("test", {}).get("start"):
+            self.state.write("test", {"start": now.date().isoformat()})
+        ts = self.test_summary(now)
+        lines.append("Test günü %d/%d · testte toplam %d işlem, net %s" % (ts["days"], ts["target_days"], ts["trades"],
+                                                                         _tl(ts["net_tl"])))
+        if ts["days"] == ts["target_days"]:
+            lines += ["", "2 HAFTALIK TEST TAMAMLANDI (%s başlangıçlı, kâğıt işlem)" % ts["start"],
+                      "İşlem: %d · kazanan: %d%s" % (ts["trades"], ts["wins"],
+                                                    " (%%%d)" % round(100 * ts["win_rate"]) if ts["win_rate"] is not None else ""),
+                      "Net: %s · komisyon: -%.0f TL · en büyük düşüş: %.0f TL" % (_tl(ts["net_tl"]), ts["fees_tl"],
+                                                                               ts["max_dd_tl"]),
+                      "Ortalama kazanç: %s · ortalama kayıp: %s" % (
+                          _tl(ts["avg_win_tl"]) if ts["avg_win_tl"] is not None else "-",
+                          ("-%.0f TL" % ts["avg_loss_tl"]) if ts["avg_loss_tl"] is not None else "-"),
+                      "Sabah yön isabeti: %d/%d" % (ts["direction_hits"], ts["direction_total"]),
+                      "Not: birkaç işlem, bir sistemin işe yaradığını kanıtlamaya yetmez."]
         if "config" in card.get("source", []):
             lines.append("Not: gecikmeli spot veri ve ayardaki sözleşme bilgileriyle hesaplandı.")
         text = "Gün sonu\n" + "\n".join(lines)
@@ -269,6 +320,26 @@ class Engine:
             pos.append(dict(symbol=p["symbol"], side=p["side"], qty=p["qty"], entry=p["entry"], stop=p["stop"],
                             target=p["target"], price=price, live_tl=live, opened=p["opened"]))
         self.state.write("positions", pos)
+        chart = {"now": now.isoformat(timespec="minutes")}
+        for key, c in self.cfg["contracts"].items():
+            if not c.get("trade"):
+                continue
+            try:
+                bars = [b for b in self.feed.closed_bars(key, "H1", 12, now) if b["t"].date() == now.date()]
+                price = self.feed.last_price(key)
+            except Exception:  # noqa: BLE001
+                continue
+            trades = []
+            for p in self.ledger.positions:
+                if p["symbol"] != key or p["opened"][:10] != now.date().isoformat():
+                    continue
+                t = dict(side=p["side"], entry=p["entry"], opened=p["opened"], stop=p["stop"], target=p["target"])
+                if p["status"] == "closed":
+                    t.update(exit=p["exit"], closed=p["closed"], reason=p.get("close_reason"), net_tl=p.get("net_tl"))
+                trades.append(t)
+            chart[key] = {"bars": [dict(t=b["t"].isoformat(), o=b["o"], h=b["h"], l=b["l"], c=b["c"]) for b in bars],
+                          "price": price, "trades": trades}
+        self.state.write("chart", chart)
         self.state.write("day_card", self.ledger.day_card(now.date()))
         self.state.write("mode", {"feed": getattr(self.feed, "name", "?"), "execution": self.cfg["execution"],
                                   "now": now.isoformat(timespec="minutes")})

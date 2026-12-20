@@ -10,6 +10,7 @@ from .bars import load_yahoo_chart
 from .fake_feed import FakeFeed
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "demo_xu030_1h.json.gz")
+DATA_5M = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "demo_xu030_5m.json.gz")
 
 
 def demo_bars():
@@ -20,7 +21,9 @@ def demo_bars():
 def demo_feed(now_fn):
     b = demo_bars()
     spec = {"multiplier": 10.0, "tick": 0.25}
-    return FakeFeed({"XU030": b}, {"XU030": spec}, now_fn=now_fn)
+    with gzip.open(DATA_5M, "rt", encoding="utf-8") as fh:
+        m5 = load_yahoo_chart(json.load(fh))
+    return FakeFeed({"XU030": b}, {"XU030": spec}, now_fn=now_fn, price_bars={"XU030": m5}, price_minutes=5)
 
 
 def demo_client():
