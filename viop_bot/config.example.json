@@ -1,0 +1,106 @@
+{
+  "execution": "paper",
+  "price_source": "mt5",
+  "paper": {
+    "start_equity_tl": 50000,
+    "commission_per_side_pct": 0.05,
+    "exchange_fee_pct": 0.004,
+    "bsmv_pct_of_commission": 5,
+    "slippage_ticks": 1
+  },
+  "account": {
+    "live_trading_enabled": false
+  },
+  "contracts": {
+    "XU030": {
+      "mt5_prefix": "F_XU030",
+      "yahoo": "XU030.IS",
+      "trade": true,
+      "name": "BIST 30 vadeli"
+    },
+    "GOLD": {
+      "mt5_prefix": "F_XAUTRY",
+      "yahoo": "GRAM_GOLD",
+      "trade": false,
+      "name": "Altın (gram TL) vadeli"
+    },
+    "USD": {
+      "mt5_prefix": "F_USDTRY",
+      "yahoo": "USDTRY=X",
+      "trade": false,
+      "name": "Dolar/TL vadeli"
+    }
+  },
+  "contract_specs": {
+    "XU030": {
+      "multiplier": 10.0,
+      "tick": 0.25
+    },
+    "GOLD": {
+      "multiplier": 1.0,
+      "tick": 0.01
+    },
+    "USD": {
+      "multiplier": 1000.0,
+      "tick": 0.0001
+    }
+  },
+  "roll_days_before_expiry": 2,
+  "session": {
+    "morning_report": "09:00",
+    "first_entry": "10:30",
+    "no_entries_after": "17:00",
+    "flat_by": "17:55",
+    "evaluate": "18:30"
+  },
+  "strategy": {
+    "timeframe": "H1",
+    "supertrend": [
+      10,
+      3.0
+    ],
+    "atr_period": 14,
+    "min_wave": 2,
+    "engulf": "whole_wave",
+    "open_tolerance": 0.0005,
+    "stop_atr": 2.0,
+    "target_atr": 4.0,
+    "breakeven_at_r": 1.0,
+    "lock_after_r": 1.0,
+    "lock_fraction": 0.5
+  },
+  "higher_timeframes": [
+    "H4",
+    "D1"
+  ],
+  "bias": {
+    "min_bias_confidence": 55,
+    "require_daily_trend_agreement": true
+  },
+  "risk": {
+    "risk_per_trade_tl": 1000,
+    "max_daily_loss_tl": 2000,
+    "max_trades_per_day": 2,
+    "max_contracts": 1
+  },
+  "events": {
+    "event_blackout_minutes": 30
+  },
+  "analyst": {
+    "model": "claude-sonnet-5-5",
+    "max_headlines": 60,
+    "timeout_seconds": 60
+  },
+  "news_feeds": [
+    "https://www.aa.com.tr/tr/rss/default?cat=ekonomi"
+  ],
+  "telegram": {
+    "enabled": false,
+    "_not": "Token ve sohbet numarası ortam değişkeninde: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID"
+  },
+  "office": {
+    "port": 8765
+  },
+  "loop_seconds": 20,
+  "state_dir": "trader/state"
+}
