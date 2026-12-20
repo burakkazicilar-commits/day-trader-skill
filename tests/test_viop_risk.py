@@ -40,7 +40,7 @@ class Risk(unittest.TestCase):
         self.assertFalse(check_entry(ctx(htf_ok=False), self.cfg)[0])
 
     def test_daily_loss_limit_blocks_after_loss(self):
-        ok, why = check_entry(ctx(day_card={"trades": 1, "net_tl": -2000.0}), self.cfg)
+        ok, why = check_entry(ctx(day_card={"trades": 1, "net_tl": -5000.0}), self.cfg)
         self.assertFalse(ok)
         self.assertIn("zarar", why)
 

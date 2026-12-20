@@ -1,0 +1,129 @@
+"""python -m viop_bot  [--config trader/config.json] [--feed mt5|yahoo] [--office] [--check] [--once] [--fake]"""
+
+import argparse
+import datetime as dt
+import os
+import sys
+import time
+
+from .bars import IST
+from .config import load_config, validate
+from .engine import Engine
+from .paper import PaperLedger
+from .state import State
+
+
+class _Clock:
+    def __init__(self, t=None):
+        self.t = t
+
+    def __call__(self):
+        return self.t or dt.datetime.now(IST)
+
+
+def _feed(args, cfg, clock):
+    if args.fake:
+        from .demo import demo_feed
+        return demo_feed(clock)
+    from .feeds import FeedUnavailable, MT5Feed, YahooFeed
+    if (args.feed or cfg["price_source"]) == "mt5":
+        try:
+            return MT5Feed(cfg)
+        except FeedUnavailable as e:
+            print("MT5 kullanılamıyor (%s). Yahoo gecikmeli spot veriyle devam ediliyor." % e)
+    return YahooFeed(cfg)
+
+
+def check(cfg, feed):
+    print("Ayar kontrolü:", "tamam" if not validate(cfg) else "; ".join(validate(cfg)))
+    print("Fiyat kaynağı:", feed.name, "| yürütme:", cfg["execution"], "(gerçek emir gönderilmez)")
+    if hasattr(feed, "is_demo"):
+        print("MT5 hesabı:", "DEMO" if feed.is_demo() else "GERÇEK (bot yine de emir göndermez)")
+    for key in cfg["contracts"]:
+        try:
+            print("  %-5s sembol=%s  sözleşme=%s" % (key, feed.resolve_symbol(key), feed.contract_spec(key)))
+        except Exception as e:  # noqa: BLE001
+            print("  %-5s HATA: %s" % (key, e))
+    print("Claude anahtarı:", "var" if os.environ.get("ANTHROPIC_API_KEY") else
+          "ANTHROPIC_API_KEY yok (ant auth login ile giriş yapıldıysa sorun değil)")
+    print("Telegram:", "açık" if cfg["telegram"].get("enabled") and os.environ.get("TELEGRAM_BOT_TOKEN") else "kapalı")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="viop_bot", description="VİOP günlük analiz ve kâğıt işlem botu")
+    ap.add_argument("--config", help="ayar dosyası (varsayılan: trader/config.json varsa o)")
+    ap.add_argument("--feed", choices=["mt5", "yahoo"])
+    ap.add_argument("--state", help="durum klasörü (varsayılan: ayardaki state_dir)")
+    ap.add_argument("--office", action="store_true", help="ofis ekranını http://127.0.0.1:8765 adresinde aç")
+    ap.add_argument("--check", action="store_true", help="bağlantıları ve sözleşmeleri kontrol et, çık")
+    ap.add_argument("--once", action="store_true", help="tek tur çalış, çık")
+    ap.add_argument("--fake", action="store_true", help="demo: kayıtlı son günü tekrar oynat (internet/MT5 gerekmez)")
+    ap.add_argument("--speed", type=float, default=0.5, help="--fake: her 10 dakikalık adım arası saniye")
+    ap.add_argument("--day", help="--fake: tekrar oynatılacak gün (YYYY-AA-GG); varsayılan kayıttaki son gün")
+    args = ap.parse_args(argv)
+
+    path = args.config or ("trader/config.json" if os.path.exists("trader/config.json") else None)
+    cfg = load_config(path)
+    problems = validate(cfg)
+    if problems:
+        print("Ayar hataları:\n- " + "\n- ".join(problems))
+        return 2
+    clock = _Clock()
+    feed = _feed(args, cfg, clock)
+    if args.check:
+        return check(cfg, feed)
+
+    state_dir = args.state or cfg["state_dir"]
+    if args.fake and not args.state:
+        state_dir = os.path.join(state_dir, "demo")
+    state = State(state_dir)
+    ledger = PaperLedger(os.path.join(state_dir, "ledger.json"), cfg["paper"])
+    client = None
+    if args.fake:
+        from .demo import demo_client
+        client = demo_client()
+        cfg["telegram"]["enabled"] = False
+    offline = {}
+    if args.fake:
+        def _offline(*a, **k):
+            raise OSError("demo modu: internet kullanılmaz")
+        offline = {"fetch": _offline, "rss_fetch": _offline}
+    engine = Engine(cfg, feed, state, ledger, analyst_client=client, **offline)
+    server = None
+    if args.office:
+        from .server import serve
+        server = serve(state, port=cfg["office"]["port"])
+        print("Ofis ekranı: http://127.0.0.1:%d" % cfg["office"]["port"])
+
+    try:
+        if args.fake:
+            last = (dt.date.fromisoformat(args.day) if args.day else feed.bars["XU030"][-1]["t"].date())
+            t = dt.datetime(last.year, last.month, last.day, 8, 50, tzinfo=IST)
+            while t.hour < 19:
+                clock.t = t
+                engine.tick(t)
+                t += dt.timedelta(minutes=10)
+                if args.speed:
+                    time.sleep(args.speed)
+            print(state.read("last_card", {}).get("text", ""))
+            if server and not args.once:
+                print("Demo bitti. Ofis ekranı açık; kapatmak için Ctrl+C.")
+                while True:
+                    time.sleep(1)
+            return 0
+        while True:
+            engine.tick(dt.datetime.now(IST))
+            if args.once:
+                return 0
+            time.sleep(cfg["loop_seconds"])
+    except KeyboardInterrupt:
+        print("Durduruldu.")
+        return 0
+    finally:
+        if server:
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,7 +26,7 @@ class Config(unittest.TestCase):
                 json.dump({"risk": {"max_contracts": 2}}, fh)
             cfg = load_config(p)
         self.assertEqual(cfg["risk"]["max_contracts"], 2)
-        self.assertEqual(cfg["risk"]["risk_per_trade_tl"], 1000)
+        self.assertEqual(cfg["risk"]["risk_per_trade_tl"], 2500)
         self.assertEqual(DEFAULTS["risk"]["max_contracts"], 1)  # defaults not mutated
 
     def test_example_json_matches_defaults_keys(self):

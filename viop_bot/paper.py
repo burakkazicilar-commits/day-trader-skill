@@ -52,6 +52,10 @@ class PaperLedger:
         p["stop"] = new_stop
         self.save()
 
+    def set_field(self, pos_id, **fields):
+        self._get(pos_id).update(fields)
+        self.save()
+
     def note_peak(self, pos_id, peak_fav):
         p = self._get(pos_id)
         p["peak_fav"] = max(p.get("peak_fav", 0.0), peak_fav)
