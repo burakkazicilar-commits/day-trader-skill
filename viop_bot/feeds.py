@@ -104,8 +104,8 @@ class MT5Feed:
     def __init__(self, cfg):
         try:
             import MetaTrader5 as mt5
-        except ImportError:
-            raise FeedUnavailable("MetaTrader5 paketi yok (yalnızca Windows): pip install MetaTrader5")
+        except ImportError as e:
+            raise FeedUnavailable("MetaTrader5 paketi yüklenemedi (%s)" % e)
         off = cfg.get("mt5", {}).get("server_utc_offset_hours", 3)
         self.mt5, self.cfg, self.off = mt5, cfg, dt.timedelta(hours=off)
         kw = {}
@@ -113,7 +113,8 @@ class MT5Feed:
             kw = dict(login=int(os.environ["MT5_LOGIN"]), password=os.environ.get("MT5_PASSWORD", ""),
                       server=os.environ.get("MT5_SERVER", ""))
         if not mt5.initialize(**kw):
-            raise FeedUnavailable("MT5'e bağlanılamadı: %s" % (mt5.last_error(),))
+            raise FeedUnavailable("MT5'e bağlanılamadı (%s). MetaTrader 5 programı açık ve demo hesabına giriş"
+                                  " yapılmış olmalı" % (mt5.last_error(),))
         self._sym = {}
 
     def is_demo(self):

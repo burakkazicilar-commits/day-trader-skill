@@ -22,10 +22,11 @@ jobs:
       - name: Testler
         run: |
           cd tests
-          python -m unittest test_viop_config test_viop_indicators test_viop_strategy test_viop_paper test_viop_risk test_viop_manager test_viop_feeds test_viop_context test_viop_analyst test_viop_state test_viop_engine test_viop_server test_viop_review_fixes test_viop_app test_viop_demo test_viop_claude_code
+          python -m unittest test_viop_config test_viop_indicators test_viop_strategy test_viop_paper test_viop_risk test_viop_manager test_viop_feeds test_viop_context test_viop_analyst test_viop_state test_viop_engine test_viop_server test_viop_review_fixes test_viop_app test_viop_demo test_viop_claude_code test_viop_mt5
       - name: Exe derle
         run: >
           pyinstaller --onedir --name VIOP-Botu --collect-all anthropic
+          --collect-all MetaTrader5 --collect-all numpy
           --add-data "viop_bot/office;viop_bot/office"
           --add-data "viop_bot/data;viop_bot/data"
           --add-data "viop_bot/config.example.json;viop_bot"
@@ -37,6 +38,12 @@ jobs:
           Write-Output $out
           if ($LASTEXITCODE -ne 0) { throw "exe hata kodu $LASTEXITCODE" }
           if ($out -notmatch "GÜN SONU KARTI") { throw "gun sonu karti bulunamadi" }
+      - name: Exe MT5 paketi testi (terminal yok, ama paket yuklenmeli)
+        shell: pwsh
+        run: |
+          $out = & dist\VIOP-Botu\VIOP-Botu.exe --check 2>&1 | Out-String
+          Write-Output $out
+          if ($out -match "yüklenemedi|numpy|ModuleNotFoundError") { throw "MetaTrader5 paketi exe icinde eksik" }
       - name: Exe acilis testi (cift tiklama gibi, argumansiz)
         shell: pwsh
         run: |

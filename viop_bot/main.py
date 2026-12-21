@@ -44,8 +44,9 @@ def check(cfg, feed):
             print("  %-5s sembol=%s  sözleşme=%s" % (key, feed.resolve_symbol(key), feed.contract_spec(key)))
             now = dt.datetime.now(IST)
             last = feed.closed_bars(key, "H1", 1, now)
-            print("        son kapanmış saatlik mum: %s (şimdi %s); bir saatlik fark varsa mt5.server_utc_offset_hours"
-                  " ayarını düzeltin" % (last[-1]["t"].strftime("%d.%m %H:%M") if last else "yok", now.strftime("%H:%M")))
+            hint = "; bir saatlik fark varsa mt5.server_utc_offset_hours ayarını düzeltin" if feed.name == "mt5" else ""
+            print("        son kapanmış saatlik mum: %s (şimdi %s)%s"
+                  % (last[-1]["t"].strftime("%d.%m %H:%M") if last else "yok", now.strftime("%H:%M"), hint))
         except Exception as e:  # noqa: BLE001
             print("  %-5s HATA: %s" % (key, e))
     backend = cfg["analyst"].get("backend", "claude_code")
