@@ -25,7 +25,7 @@ jobs:
           python -m unittest test_viop_config test_viop_indicators test_viop_strategy test_viop_paper test_viop_risk test_viop_manager test_viop_feeds test_viop_context test_viop_analyst test_viop_state test_viop_engine test_viop_server test_viop_review_fixes test_viop_app test_viop_demo test_viop_claude_code
       - name: Exe derle
         run: >
-          pyinstaller --onefile --name VIOP-Botu --collect-all anthropic
+          pyinstaller --onedir --name VIOP-Botu --collect-all anthropic
           --add-data "viop_bot/office;viop_bot/office"
           --add-data "viop_bot/data;viop_bot/data"
           --add-data "viop_bot/config.example.json;viop_bot"
@@ -33,16 +33,26 @@ jobs:
       - name: Exe duman testi (demo gunu, internet yok)
         shell: pwsh
         run: |
-          $out = & dist\VIOP-Botu.exe --fake --day 2026-12-07 --speed 0 --state smoke 2>&1 | Out-String
+          $out = & dist\VIOP-Botu\VIOP-Botu.exe --fake --day 2026-12-07 --speed 0 --state smoke 2>&1 | Out-String
           Write-Output $out
           if ($LASTEXITCODE -ne 0) { throw "exe hata kodu $LASTEXITCODE" }
           if ($out -notmatch "GÜN SONU KARTI") { throw "gun sonu karti bulunamadi" }
+      - name: Exe acilis testi (cift tiklama gibi, argumansiz)
+        shell: pwsh
+        run: |
+          $env:VIOP_SMOKE = "1"
+          $out = & dist\VIOP-Botu\VIOP-Botu.exe 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) { throw "exe hata kodu $LASTEXITCODE" }
+          if ($out -notmatch "açılış testi") { throw "acilis mesaji yok" }
+          if (-not (Test-Path dist\VIOP-Botu\trader\config.json)) { throw "config olusmadi" }
+          Remove-Item -Recurse -Force dist\VIOP-Botu\trader
       - name: Paketle
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force VIOP-Botu | Out-Null
-          Copy-Item dist\VIOP-Botu.exe, viop_bot\windows\Demo.bat, viop_bot\windows\Kontrol.bat, viop_bot\windows\OKU-BENI.txt VIOP-Botu\
-          Compress-Archive -Path VIOP-Botu -DestinationPath VIOP-Botu.zip -Force
+          if (Test-Path dist\VIOP-Botu\smoke) { Remove-Item -Recurse -Force dist\VIOP-Botu\smoke }
+          Copy-Item viop_bot\windows\Demo.bat, viop_bot\windows\Kontrol.bat, viop_bot\windows\OKU-BENI.txt dist\VIOP-Botu\
+          Compress-Archive -Path dist\VIOP-Botu -DestinationPath VIOP-Botu.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: VIOP-Botu

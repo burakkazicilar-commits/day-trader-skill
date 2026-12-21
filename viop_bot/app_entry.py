@@ -1,5 +1,5 @@
 import sys
 
-from viop_bot.app import run_app
+from viop_bot.app import entry
 
-sys.exit(run_app())
+sys.exit(entry())

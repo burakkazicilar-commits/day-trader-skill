@@ -19,11 +19,20 @@ def _open_later(url, delay=2.5):
     threading.Thread(target=lambda: (time.sleep(delay), webbrowser.open(url)), daemon=True).start()
 
 
-def run_app(argv=None, main_fn=bot_main, base_dir=None, open_browser=_open_later, input_fn=None):
+def _base_dir():
+    return os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.getcwd()
+
+
+def run_app(argv=None, main_fn=bot_main, base_dir=None, open_browser=_open_later, input_fn=None, env=None):
     _utf8_console()
+    env = os.environ if env is None else env
     argv = list(sys.argv[1:] if argv is None else argv)
-    base_dir = base_dir or (os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.getcwd())
+    base_dir = base_dir or _base_dir()
     os.chdir(base_dir)
+    if not argv and env.get("VIOP_SMOKE"):   # build check: start like a double-click, one round, then exit
+        ensure_config(base_dir)
+        print("VİOP Botu çalışıyor (açılış testi).")
+        return main_fn(["--office", "--once"])
     if argv:
         if "--office" in argv and open_browser:
             open_browser(URL)
@@ -37,5 +46,31 @@ def run_app(argv=None, main_fn=bot_main, base_dir=None, open_browser=_open_later
     return main_fn(["--office"])
 
 
+def entry(run=run_app, base_dir=None, input_fn=input, out=print):
+    """What the .exe runs. An error never closes the window silently: it is shown and written to trader/hata.log."""
+    import traceback
+    base_dir = base_dir or _base_dir()
+    try:
+        rc = run(base_dir=base_dir)
+    except (KeyboardInterrupt, SystemExit):
+        raise
+    except BaseException:  # noqa: BLE001
+        text = traceback.format_exc()
+        os.makedirs(os.path.join(base_dir, "trader"), exist_ok=True)
+        log = os.path.join(base_dir, "trader", "hata.log")
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(time.strftime("%Y-%m-%d %H:%M:%S") + "\n" + text + "\n")
+        out("\nBir hata oluştu ve bot durdu:\n" + text)
+        out("Bu yazı şu dosyaya da kaydedildi: %s" % log)
+        out("Bu dosyanın içeriğini (ya da bu pencerenin ekran görüntüsünü) Claude'a gönderebilirsin.")
+        rc = 1
+    if rc:
+        try:
+            input_fn("\nKapatmak için Enter'a bas...")
+        except EOFError:
+            pass
+    return rc
+
+
 if __name__ == "__main__":
-    sys.exit(run_app())
+    sys.exit(entry())
