@@ -31,6 +31,13 @@ DEFAULTS = {
     "bias": {"min_bias_confidence": 55, "require_daily_trend_agreement": True},
     "risk": {"risk_per_trade_tl": 2500, "max_daily_loss_tl": 5000, "max_trades_per_day": 2, "max_contracts": 1},
     "events": {"event_blackout_minutes": 30},
+    # Risk iştahı: how much the bot does, by the morning's confidence. A neutral day goes to the board.
+    "appetite": {"high_confidence": 75,
+                 "high": {"max_trades": 2, "stop_atr": 2.0, "target_atr": 4.0},
+                 "normal": {"max_trades": 1, "stop_atr": 2.0, "target_atr": 4.0},
+                 "low": {"max_trades": 1, "stop_atr": 1.0, "target_atr": 2.0}},
+    # Yönetim kurulu: on a neutral day a signal is debated by the bull, bear and risk desks (one Claude call).
+    "board": {"enabled": True, "max_meetings_per_day": 3, "timeout_seconds": 180},
     "analyst": {"backend": "claude_code", "fallback": "technical", "claude_path": "", "claude_code_model": "",
                 "claude_code_timeout_seconds": 300,
                 "model": "claude-opus-5-5", "effort": "medium", "max_headlines": 60, "timeout_seconds": 60},
@@ -83,6 +90,10 @@ def validate(cfg):
         out.append("session saatleri SS:DD biçiminde olmalı")
     if cfg["execution"] not in ("paper", "mt5_demo"):
         out.append("execution 'paper' ya da 'mt5_demo' olmalı")
+    for lvl in ("high", "normal", "low"):
+        a = cfg["appetite"][lvl]
+        if a["stop_atr"] <= 0 or a["target_atr"] <= 0 or a["max_trades"] < 0:
+            out.append("appetite.%s: stop_atr ve target_atr sıfırdan büyük, max_trades negatif olmamalı" % lvl)
     if cfg["risk"]["max_contracts"] < 1:
         out.append("risk.max_contracts en az 1 olmalı")
     return out

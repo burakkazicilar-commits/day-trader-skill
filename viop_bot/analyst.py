@@ -108,19 +108,21 @@ def _from_text(text):
     return json.loads(t[i:j + 1]) if i >= 0 and j > i else None
 
 
-def _claude_code(context, events, headlines, cfg, runner):
+def ask_claude_code(system, text, schema, cfg, runner=None, timeout=None,
+                    instruction="Aşağıdaki verilere göre şemaya uygun JSON ver."):
+    """One headless Claude Code call with the user's subscription; returns the parsed JSON object."""
     a = cfg["analyst"]
+    runner = runner or _run
     path = find_claude(cfg)
     if not path and runner is _run:
         raise FileNotFoundError("Claude Code bulunamadı (kurulu değil ya da PATH'te yok)")
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-    cmd = [path or "claude", "-p", "Aşağıdaki verilere göre bugünün analizini şemaya uygun JSON olarak ver.",
-           "--output-format", "json", "--tools", "", "--json-schema", json.dumps(SCHEMA, ensure_ascii=False),
-           "--system-prompt", SYSTEM, "--no-session-persistence"]
+    cmd = [path or "claude", "-p", instruction, "--output-format", "json", "--tools", "",
+           "--json-schema", json.dumps(schema, ensure_ascii=False), "--system-prompt", system,
+           "--no-session-persistence"]
     if a.get("claude_code_model"):
         cmd += ["--model", a["claude_code_model"]]
-    code, out = runner(cmd, _prompt(context, events, headlines, a.get("max_headlines", 60)), env,
-                       a.get("claude_code_timeout_seconds", 300))
+    code, out = runner(cmd, text, env, timeout or a.get("claude_code_timeout_seconds", 300))
     try:
         res = json.loads(out)
     except ValueError:
@@ -130,7 +132,36 @@ def _claude_code(context, events, headlines, cfg, runner):
     data = res.get("structured_output")
     if data is None:
         data = _from_text(res.get("result"))
+    return data
+
+
+def _claude_code(context, events, headlines, cfg, runner):
+    a = cfg["analyst"]
+    data = ask_claude_code(SYSTEM, _prompt(context, events, headlines, a.get("max_headlines", 60)), SCHEMA, cfg,
+                           runner, instruction="Aşağıdaki verilere göre bugünün analizini şemaya uygun JSON olarak ver.")
     return data, "claude-code"
+
+
+def ask_api(system, text, schema, cfg, client=None):
+    a = cfg["analyst"]
+    client = client or _client(cfg)
+    resp = client.beta.messages.create(
+        model=a["model"], max_tokens=8000, system=system, messages=[{"role": "user", "content": text}],
+        output_config={"effort": a.get("effort", "medium"), "format": {"type": "json_schema", "schema": schema}},
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+    if resp.stop_reason in ("refusal", "max_tokens"):
+        raise RuntimeError("Claude cevabı tamamlanmadı (%s)" % resp.stop_reason)
+    return json.loads(next(b.text for b in resp.content if b.type == "text"))
+
+
+def make_ask(cfg, client=None, runner=None, timeout=None):
+    """ask(system, text, schema) for the configured backend, or None when Claude is not used."""
+    backend = "api" if client is not None else cfg["analyst"].get("backend", "claude_code")
+    if backend == "none":
+        return None
+    if backend == "api":
+        return lambda system, text, schema: ask_api(system, text, schema, cfg, client)
+    return lambda system, text, schema: ask_claude_code(system, text, schema, cfg, runner, timeout)
 
 
 def _client(cfg):

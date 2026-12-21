@@ -46,6 +46,18 @@ def render_morning_report(bias, analysis, events, date, cfg):
             lines.append("        · %s" % r)
         if not cfg["contracts"].get(k, {}).get("trade", False):
             lines.append("        (gölge: işlem yok, sadece kayıt)")
+        else:
+            from .appetite import plan
+            ap = plan(b, cfg)
+            if ap["level"] in ("high", "normal"):
+                lines.append("        Risk iştahı: %s (günde en fazla %d işlem, stop %g ATR, hedef %g ATR)" % (
+                    ap["label"], ap["max_trades"], ap["stop_atr"], ap["target_atr"]))
+            elif ap["level"] == "board":
+                low = plan(b, cfg, board=True)
+                lines.append("        Risk iştahı: %s (onaylarsa 1 işlem, stop %g ATR, hedef %g ATR)" % (
+                    ap["label"], low["stop_atr"], low["target_atr"]))
+            else:
+                lines.append("        Risk iştahı: Kapalı (bugün işlem yok)")
     for e in events:
         lines.append("⚠ %s %s: saatin 30 dk öncesi ve sonrası yeni işlem yok" % (e["time"].strftime("%H:%M"), e["name"]))
     if analysis.get("summary"):

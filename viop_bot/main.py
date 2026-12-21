@@ -119,6 +119,7 @@ def main(argv=None):
         state_dir = os.path.join(state_dir, "demo")
     state = State(state_dir)
     ledger = PaperLedger(os.path.join(state_dir, "ledger.json"), cfg["paper"])
+    shadow = PaperLedger(os.path.join(state_dir, "shadow.json"), cfg["paper"])
     client = None
     if args.fake:
         from .demo import demo_client
@@ -129,7 +130,10 @@ def main(argv=None):
         def _offline(*a, **k):
             raise OSError("demo modu: internet kullanılmaz")
         offline = {"fetch": _offline, "rss_fetch": _offline}
-    engine = Engine(cfg, feed, state, ledger, analyst_client=client, **offline)
+    if args.fake:
+        from .demo import demo_board_ask
+        offline["board_ask"] = demo_board_ask
+    engine = Engine(cfg, feed, state, ledger, analyst_client=client, shadow=shadow, **offline)
     server = None
     if args.office:
         from .server import serve

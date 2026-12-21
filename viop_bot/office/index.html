@@ -17,6 +17,9 @@ h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin:0 0 4px;font-weight:
 .live.off i{background:var(--acc)}
 .live span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes pulse{50%{opacity:.25}}
+.gauge{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:6px 0 2px}.gauge i{height:10px;border-radius:3px;background:var(--line)}
+.gauge i.on{background:var(--c)}.aprow{margin-bottom:10px}.aprow b{font-size:15px}.vote{display:grid;grid-template-columns:96px 54px 1fr;gap:6px;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--acc);font-weight:700}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
 @media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .map{overflow-x:auto;border-radius:16px;background:var(--wall)}
@@ -79,6 +82,8 @@ ol.log time{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums
         <button id="kSave" style="font:600 15px system-ui;min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer">Kaydet</button>
         <p class="note">Telegram bilgileri bilgisayarının Windows kullanıcı ayarlarına kaydedilir, botun dosyalarına yazılmaz.</p>
       </div>
+      <div class="card"><h3>Risk iştahı</h3><div id="apCard">Sabah raporundan sonra görünür.</div></div>
+      <div class="card"><h3>Yönetim kurulu</h3><div id="boardCard">Bugün kurul toplanmadı. Sabah yönü nötr olan bir kontratta sinyal gelirse Boğa, Ayı ve Risk masaları burada oy verir.</div></div>
       <div class="card"><h3>2 haftalık test</h3><div id="testCard">Test, ilk sabah raporuyla başlar.</div></div>
       <div class="card" id="deskCard"></div>
       <div class="card"><h3>Gün sonu kartı (kâğıt işlem)</h3><div id="dayCard"></div></div>
@@ -100,7 +105,7 @@ const A=[
  {id:'exit',n:'Çıkış Planlayıcı',r:'İşlem masası',c:'#3c9a47',x:930,y:95,s:'line',j:'Stop 2 ATR, hedef 4 ATR. 1R kârda stop girişe, sonra tepe kârın yarısı korunur. Seans sonunda kapatır.'},
  {id:'timemachine',n:'Zaman Makinesi',r:'İşlem masası',c:'#c2378a',x:800,y:300,s:'fan',j:'Akşam sabah tahminini kapanışla karşılaştırır, yön isabetini tutar ve gün sonu kartını hazırlar.'},
  {id:'budget',n:'Bütçe Yöneticisi',r:'Para ve risk',c:'#5a6b7d',x:70,y:600,s:'bars',j:'Kontrat sayısını işlem başı risk sınırına göre hesaplar.'},
- {id:'risk',n:'Risk Yöneticisi',r:'Para ve risk',c:'#b3261e',x:330,y:600,s:'checks',j:'Sabah yönüne ters işlem yok, üst zaman dilimleri, saat, günlük zarar ve işlem sayısı: GEÇER ya da ENGELLE.'},
+ {id:'risk',n:'Risk Yöneticisi',r:'Para ve risk',c:'#b3261e',x:330,y:600,s:'checks',j:'Sabah yönüne ters işlem yok, üst zaman dilimleri, saat, günlük zarar ve iştaha göre işlem sayısı: GEÇER ya da ENGELLE. Kurulda veto hakkı vardır.'},
  {id:'broker',n:'Kâğıt Defter',r:'Emir ve alarm',c:'#22324a',x:670,y:600,s:'ticket',j:'İşlemi gerçek fiyat ve yaklaşık VİOP komisyonuyla deftere yazar. Gerçek emir göndermez.'},
  {id:'alerts',n:'Telegram',r:'Emir ve alarm',c:'#e2652a',x:930,y:600,s:'bell',j:'Sabah raporunu, işlemleri ve gün sonu kartını telefonuna gönderir.'}
 ];
@@ -179,7 +184,9 @@ const tl=v=>v==null?'-':(v>=0?'+':'')+Math.round(v).toLocaleString('tr-TR')+' TL
 const cls=v=>v>0?'pos':v<0?'neg':'';
 const EV={morning:e=>'Sabah raporu hazır',signal:e=>`${e.symbol} sinyal (${e.side>0?'alış':'satış'}): ${e.verdict==='GEÇER'?'GEÇER':'ENGELLE, '+e.why}`,shadow_signal:e=>`${e.symbol} gölge sinyal (işlem yok)`,
  open:e=>`${e.symbol} ${e.side>0?'ALIŞ':'SATIŞ'} @ ${e.entry.toFixed(2)}, stop ${e.stop.toFixed(2)}`,close:e=>`${e.symbol} kapandı (${e.reason}): ${tl(e.net_tl)}`,
- stop_moved:e=>`${e.symbol} stop ${e.stop.toFixed(2)} seviyesine çekildi`,day_card:e=>`Gün sonu kartı: net ${tl(e.card.net_tl)}`,feed_error:e=>`${e.symbol} veri hatası: ${e.error}`};
+ stop_moved:e=>`${e.symbol} stop ${e.stop.toFixed(2)} seviyesine çekildi`,day_card:e=>`Gün sonu kartı: net ${tl(e.card.net_tl)}`,
+ board:e=>`KURUL ${e.symbol} ${e.side>0?'alış':'satış'}: ${e.decision==='enter'?'GİR':'gölge'} (${e.why})`,shadow_open:e=>`${e.symbol} gölge işlem ${e.side>0?'alış':'satış'} @ ${e.entry.toFixed(2)}`,
+ shadow_close:e=>`${e.symbol} gölge işlem kapandı (${e.reason}): ${tl(e.net_tl)}`,feed_error:e=>`${e.symbol} veri hatası: ${e.error}`};
 function chart(){const c=(snap&&snap.chart)||{},x=c.XU030,el=document.getElementById('chart');
  if(!x||!x.bars.length){el.innerHTML='<text x="450" y="140" text-anchor="middle" fill="currentColor" font-size="16">Seans açılınca mumlar burada görünecek</text>';return}
  const W=900,H=280,L=60,Rr=20,T=14,B=30,day=x.bars[0].t.slice(0,10);
@@ -200,6 +207,8 @@ function chart(){const c=(snap&&snap.chart)||{},x=c.XU030,el=document.getElement
   if(t.exit){const xx=X(tm(t.closed)),xy=Y(t.exit);g+=`<line x1="${ex}" x2="${xx}" y1="${ey}" y2="${xy}" stroke="currentColor" opacity=".35" stroke-dasharray="3 4"/><circle cx="${xx}" cy="${xy}" r="7" fill="${(t.net_tl||0)>=0?'#2f8a4e':'#c8371e'}"/><text x="${xx>W-110?xx-12:xx}" y="${xy-12}" text-anchor="${xx>W-110?'end':'middle'}" font-size="12" font-weight="700" fill="currentColor">${tl(t.net_tl)}</text>`}});
  const open=x.trades.some(t=>!t.exit);if(x.price&&c.now&&c.now.slice(0,10)===day&&(open||nowM<1075)){g+=`<circle cx="${X(nowM)}" cy="${Y(x.price)}" r="6" fill="#2f6fd6" stroke="#fff" stroke-width="2"/><text x="${X(nowM)+10}" y="${Y(x.price)+4}" font-size="12" font-weight="700" fill="currentColor">${x.price.toFixed(2)}</text>`}
  el.innerHTML=g;document.getElementById('chartTitle').textContent=`Bugünün grafiği: XU030, ${day.split('-').reverse().join('.')} (1 saatlik mumlar)`}
+function split(){const d=(snap&&snap.day_split)||{};if(!d.long)return '';const r=(n,g)=>g.trades?`<tr><td>${n}</td><td>${g.trades} işlem · <span class="${cls(g.net_tl)}">${tl(g.net_tl)}</span></td></tr>`:'';
+ return r('Alış',d.long)+r('Satış',d.short)+r('Gölge (hesaba katılmaz)',d.shadow)}
 function setupCard(){const su=(snap&&snap.setup)||{},box=document.getElementById('setupCard');
  const demo=(snap&&snap.mode&&snap.mode.feed)==='fake';box.hidden=demo;
  if(!box.hidden){const m=document.getElementById('setupMsg');
@@ -209,20 +218,37 @@ document.getElementById('kSave').onclick=async()=>{const body={telegram_token:kT
  try{const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json','X-VIOP':'1'},body:JSON.stringify(body)});
   document.getElementById('setupMsg').textContent=r.ok?'Kaydedildi.':'Kaydedilemedi.';kTok.value=kChat.value=''}
  catch(e){document.getElementById('setupMsg').textContent='Bot çalışmıyor, kaydedilemedi.'}};
+const LV=['off','board','low','normal','high'],LVC={off:'#8b9099',board:'#d49a12',low:'#e0a019',normal:'#2f6fd6',high:'#2f8a4e'};
+const DIR={up:'↑ Yükseliş',down:'↓ Düşüş',neutral:'→ Nötr'};
+function apCard(){const a=(snap&&snap.appetite)||{};const ks=Object.keys(a);if(!ks.length)return;
+ document.getElementById('apCard').innerHTML=ks.map(k=>{const x=a[k];if(!x.trade)return `<div class="aprow"><b>${esc(k)}</b> · ${DIR[x.direction]||''} · <span class="note">gölge kontrat: sadece kayıt</span></div>`;
+  const n=LV.indexOf(x.level);return `<div class="aprow"><b>${esc(k)}</b> · ${DIR[x.direction]||''}${x.confidence&&x.direction!=='neutral'?' (güven '+x.confidence+')':''}
+  <div class="gauge" style="--c:${LVC[x.level]}" aria-label="iştah ${esc(x.label)}">${LV.map((l,i)=>`<i class="${i<=n&&n>0?'on':''}"></i>`).join('')}</div>
+  <div>${esc(x.label)}${x.level==='board'?'':x.max_trades?` · günde en fazla ${x.max_trades} işlem · stop ${x.stop_atr} ATR, hedef ${x.target_atr} ATR`:''}</div></div>`}).join('')}
+const MB=[['bull','Boğa masası'],['bear','Ayı masası'],['risk','Risk masası']];let lastMeet='';
+function boardCard(){const b=(snap&&snap.board)||{},ms=b.meetings||[];if(!ms.length)return;
+ const today=(snap.mode&&snap.mode.now||'').slice(0,10);if(b.date&&today&&b.date!==today)return;
+ document.getElementById('boardCard').innerHTML=ms.slice().reverse().slice(0,3).map(m=>`<p><b>${esc(m.ts.slice(11,16))} · ${esc(m.symbol)} ${m.side>0?'alış':'satış'} sinyali</b> <span class="pill ${m.decision==='enter'?'done':'waiting'}">${m.decision==='enter'?'GİR':'GİRME: gölge kayıt'}</span></p>
+  ${m.votes?MB.map(([k,n])=>`<div class="vote"><span>${n}</span><span class="${m.votes[k].vote==='evet'?'yes':'no'}">${esc(m.votes[k].vote)}</span><span>${esc(m.votes[k].reason)}</span></div>`).join(''):''}
+  <p class="note">${esc(m.why)}${m.summary?' · '+esc(m.summary):''}</p>`).join('');
+ const last=ms[ms.length-1];if(last.ts!==lastMeet){if(lastMeet)meet();lastMeet=last.ts}}
+async function meet(){if(RM)return;const ids=['analyst','entry','risk'].filter(id=>!away[id]);
+ ids.forEach((id,k)=>{const spot={x:560+k*46,y:496+(k%2?14:-14)};away[id]=(async()=>{await walk(id,route(pos[id],spot));place(id,spot,0);await wait(5000);await goSit(id);away[id]=null})()})}
 function testCard(){const t=(snap&&snap.test)||{};if(!t.start)return;
  document.getElementById('testCard').innerHTML=`<div class="big ${cls(t.net_tl)}">${tl(t.net_tl)}</div><table>
   <tr><td>Test günü</td><td>${t.days} / ${t.target_days}</td></tr><tr><td>İşlem / kazanan</td><td>${t.trades} / ${t.wins}${t.win_rate!=null?' (%'+Math.round(100*t.win_rate)+')':''}</td></tr>
   <tr><td>Ortalama kazanç / kayıp</td><td>${t.avg_win_tl!=null?tl(t.avg_win_tl):'-'} / ${t.avg_loss_tl!=null?'-'+Math.round(t.avg_loss_tl).toLocaleString('tr-TR')+' TL':'-'}</td></tr>
   <tr><td>Komisyon toplamı</td><td>-${Math.round(t.fees_tl||0).toLocaleString('tr-TR')} TL</td></tr><tr><td>En büyük düşüş</td><td>${Math.round(t.max_dd_tl||0).toLocaleString('tr-TR')} TL</td></tr>
-  <tr><td>Sabah yön isabeti</td><td>${t.direction_hits} / ${t.direction_total}</td></tr></table><p class="note">Başlangıç: ${t.start.split('-').reverse().join('.')}</p>`}
-function panel(){const a=by[sel],s=st[sel];chart();setupCard();testCard();
+  <tr><td>Sabah yön isabeti</td><td>${t.direction_hits} / ${t.direction_total}</td></tr>
+  ${t.groups?[['net','Net yönlü günler'],['board','Kurul girdi'],['shadow','Kurul girmedi (gölge)'],['long','Alış'],['short','Satış']].map(([k,n])=>{const g=t.groups[k];return `<tr><td>${n}</td><td>${g.trades} işlem · <span class="${cls(g.net_tl)}">${tl(g.net_tl)}</span></td></tr>`}).join(''):''}</table><p class="note">Başlangıç: ${t.start.split('-').reverse().join('.')}</p>`}
+function panel(){const a=by[sel],s=st[sel];chart();setupCard();testCard();apCard();boardCard();
  document.getElementById('deskCard').innerHTML=`<h2>${esc(a.n)}</h2><p class="room">${esc(a.r)} · <span class="pill ${s}">${lbl[s]||s}</span></p><p>${esc(a.j)}</p>${msg[sel]?`<p class="note">Son durum: ${esc(msg[sel])}</p>`:''}`;
  if(!snap)return;const c=snap.day_card||{};
  document.getElementById('dayCard').innerHTML=c.date?`<div class="big ${cls(c.net_tl)}">${tl(c.net_tl)}</div><table>
   <tr><td>İşlem / kazanan</td><td>${c.trades} / ${c.wins}</td></tr><tr><td>Brüt</td><td>${tl(c.gross_tl)}</td></tr><tr><td>Komisyon (yaklaşık)</td><td>-${Math.round(c.commission_tl).toLocaleString('tr-TR')} TL</td></tr>
-  <tr><td>Toplam net</td><td class="${cls(c.cum_net_tl)}">${tl(c.cum_net_tl)}</td></tr><tr><td>Kâğıt hesap</td><td>${Math.round(c.equity_tl).toLocaleString('tr-TR')} TL</td></tr><tr><td>Günün en büyük düşüşü</td><td>${Math.round(c.max_dd_tl).toLocaleString('tr-TR')} TL</td></tr></table>`:'Bugün kapanan işlem yok.';
+  <tr><td>Toplam net</td><td class="${cls(c.cum_net_tl)}">${tl(c.cum_net_tl)}</td></tr><tr><td>Kâğıt hesap</td><td>${Math.round(c.equity_tl).toLocaleString('tr-TR')} TL</td></tr><tr><td>Günün en büyük düşüşü</td><td>${Math.round(c.max_dd_tl).toLocaleString('tr-TR')} TL</td></tr>${split()}</table>`:'Bugün kapanan işlem yok.';
  const ps=snap.positions||[];document.getElementById('posCard').innerHTML=ps.length?ps.map(p=>`<table><tr><td>${esc(p.symbol)} ${p.side>0?'ALIŞ':'SATIŞ'} ${p.qty} kontrat</td><td class="${cls(p.live_tl)}">${tl(p.live_tl)}</td></tr>
-  <tr><td>Giriş</td><td>${p.entry.toFixed(2)}</td></tr><tr><td>Stop</td><td>${p.stop.toFixed(2)}</td></tr><tr><td>Hedef</td><td>${p.target.toFixed(2)}</td></tr><tr><td>Son fiyat</td><td>${p.price?p.price.toFixed(2):'-'}</td></tr></table>`).join(''):'Açık pozisyon yok.';
+  <tr><td>Giriş</td><td>${p.entry.toFixed(2)}</td></tr><tr><td>Stop</td><td>${p.stop.toFixed(2)}</td></tr><tr><td>Hedef</td><td>${p.target.toFixed(2)}</td></tr><tr><td>Son fiyat</td><td>${p.price?p.price.toFixed(2):'-'}</td></tr>${p.kind?`<tr><td>Risk iştahı</td><td>${{high:'Yüksek',normal:'Normal',low:'Düşük (kurul onaylı)'}[p.appetite]||'-'}</td></tr>`:''}</table>`).join(''):'Açık pozisyon yok.';
  document.getElementById('report').textContent=snap.report||'Henüz rapor yok.';
  const hr=snap.hit_rate||{};const hrs=Object.entries(hr).filter(([k,v])=>v.total).map(([k,v])=>`${k} yön isabeti ${v.hits}/${v.total}`).join(' · ');
  document.getElementById('log').innerHTML=(hrs?`<li><b>${esc(hrs)}</b></li>`:'')+(snap.journal||[]).slice().reverse().map(e=>`<li><time>${esc((e.ts||'').slice(11,16))}</time>${esc((EV[e.type]||(x=>x.type))(e))}</li>`).join('')}

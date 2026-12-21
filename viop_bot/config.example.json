@@ -86,6 +86,29 @@
   "events": {
     "event_blackout_minutes": 30
   },
+  "appetite": {
+    "high_confidence": 75,
+    "high": {
+      "max_trades": 2,
+      "stop_atr": 2.0,
+      "target_atr": 4.0
+    },
+    "normal": {
+      "max_trades": 1,
+      "stop_atr": 2.0,
+      "target_atr": 4.0
+    },
+    "low": {
+      "max_trades": 1,
+      "stop_atr": 1.0,
+      "target_atr": 2.0
+    }
+  },
+  "board": {
+    "enabled": true,
+    "max_meetings_per_day": 3,
+    "timeout_seconds": 180
+  },
   "analyst": {
     "backend": "claude_code",
     "fallback": "technical",

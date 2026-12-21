@@ -87,4 +87,7 @@ class State:
             "mode": self.read("mode", {}),
             "chart": self.read("chart", {}),
             "test": self.read("test_summary", {}),
+            "board": self.read("board", {}),
+            "appetite": self.read("appetite", {}),
+            "day_split": self.read("day_split", {}),
         }

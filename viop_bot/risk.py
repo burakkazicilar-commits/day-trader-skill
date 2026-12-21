@@ -21,10 +21,14 @@ def check_entry(ctx, cfg):
         return False, "gölge kontrat: sadece kayıt, işlem yok"
     want = "up" if ctx["side"] > 0 else "down"
     b = ctx["bias"] or {}
-    if b.get("direction") != want:
-        return False, "günlük yön (%s) bu işlemle uyuşmuyor" % b.get("direction", "yok")
-    if b.get("confidence", 0) < cfg["bias"]["min_bias_confidence"]:
-        return False, "günlük yön güveni düşük (%s)" % b.get("confidence", 0)
+    if ctx.get("mode", "net") == "board":
+        if b.get("direction") not in (None, "neutral"):
+            return False, "kurul yalnızca nötr günlerde toplanır"
+    else:
+        if b.get("direction") != want:
+            return False, "günlük yön (%s) bu işlemle uyuşmuyor" % b.get("direction", "yok")
+        if b.get("confidence", 0) < cfg["bias"]["min_bias_confidence"]:
+            return False, "günlük yön güveni düşük (%s)" % b.get("confidence", 0)
     if not ctx["htf_ok"]:
         return False, "üst zaman dilimleri aynı yönde değil"
     now, s = ctx["now"], cfg["session"]
@@ -39,6 +43,8 @@ def check_entry(ctx, cfg):
         return False, "günlük zarar limiti doldu"
     if card.get("trades", 0) >= cfg["risk"]["max_trades_per_day"]:
         return False, "günlük işlem sayısı doldu"
+    if "max_trades" in ctx and ctx.get("contract_trades", card.get("trades", 0)) >= ctx["max_trades"]:
+        return False, "bugünkü risk iştahına göre işlem sayısı doldu (%d)" % ctx["max_trades"]
     if any(p.get("symbol") == ctx["symbol"] for p in ctx.get("open_positions") or []):
         return False, "bu kontratta zaten açık pozisyon var"
     if ctx["contracts"] < 1:

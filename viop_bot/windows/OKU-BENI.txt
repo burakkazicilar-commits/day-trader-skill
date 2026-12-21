@@ -41,6 +41,22 @@ BAŞLAMAK (bir kez)
   en büyük düşüş, sabah yön isabeti).
 - Bot bir gün açılmazsa sorun değil; o gün teste sayılmaz.
 
+RİSK İŞTAHI VE YÖNETİM KURULU
+- Sabah raporu her kontrat için yön ve güven puanı verir. İştah buna göre:
+    Yön net, puan 75 ve üstü : Yüksek, günde en fazla 2 işlem, stop 2 ATR, hedef 4 ATR
+    Yön net, puan 55-74      : Normal, günde 1 işlem, stop 2 ATR, hedef 4 ATR
+    Yön nötr                 : sinyal gelirse yönetim kurulu toplanır
+- Kurul: Boğa, Ayı ve Risk masaları sinyali Claude ile tartışıp oy verir.
+  Risk masası "hayır" derse işlem açılmaz. 3 üyeden en az 2'si "evet"
+  derse işlem düşük iştahla açılır: 1 işlem, stop 1 ATR, hedef 2 ATR.
+- Kurulun girmediği sinyaller "gölge işlem" olarak ayrı deftere yazılır,
+  hesaba katılmaz. 2 hafta sonunda test kartında "net yönlü günler",
+  "kurul girdi" ve "kurul girmedi (gölge)" sonuçlarını yan yana görürsün.
+- Kurul günde en fazla 3 kez toplanır; her toplantı Claude üyeliğinin
+  kullanım hakkından yer. Claude cevap veremezse sinyal gölgeye yazılır.
+- Yön net olan bir günde sabah yönüne ters sinyale kurul toplanmaz,
+  işlem açılmaz (kural 7).
+
 BİLMEN GEREKEN
 - Strateji seçici: ortalama ayda 1-2 işlem çıkarır. 2 haftada hiç işlem
   olmayabilir. Bu durumda test kartı yine sabah yön isabetini gösterir.

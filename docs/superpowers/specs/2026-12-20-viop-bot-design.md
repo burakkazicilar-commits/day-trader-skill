@@ -219,6 +219,21 @@ Mevcut "Trade ofisi" sayfası kullanıcının claude.ai artefaktı (slug `a6cb4a
 "Trade ofisi"); içeriği okunup `viop_bot/office/index.html` olarak uyarlanır (11 masa, yürüyen çalışanlar, ekranlar,
 günlük; deneme akışı yerine `/api/state` verisi).
 
+## Risk iştahı ve yönetim kurulu (21.12.2026 eklemesi, kullanıcı onaylı)
+
+- İştah sabah yönünden ve güven puanından gelir (`viop_bot/appetite.py`):
+  yön net ve puan 75+ ise "yüksek" (günde 2 işlem, 2 ATR stop, 4 ATR hedef);
+  yön net ve puan 55-74 ise "normal" (1 işlem, aynı stop ve hedef).
+- Yön nötr olan kontratta sinyal gelirse ve diğer risk kuralları (üst zaman dilimleri, saat, haber saati,
+  günlük zarar) geçerse yönetim kurulu toplanır (`viop_bot/board.py`). Boğa, Ayı ve Risk masaları tek bir
+  Claude çağrısında evet/hayır oyu ve tek cümlelik gerekçe verir. Karar kodda: Risk masası hayır derse gölge;
+  en az 2 evet ise işlem "düşük" iştahla açılır (1 işlem, 1 ATR stop, 2 ATR hedef: 1 kontrat bölünemediği
+  için risk stop ile küçültülür); aksi halde gölge.
+- Gölge işlemler ayrı kâğıt defterde (`shadow.json`) aynı stop/hedef kurallarıyla yönetilir, hesaba katılmaz.
+  Test özeti net yönlü, kurul girdi, kurul girmedi (gölge), alış ve satış gruplarını ayrı gösterir.
+- Kurul günde en fazla 3 kez toplanır. Claude cevap veremezse (kurulu değil, limit, bozuk cevap) gölge.
+- Kurulun kararları geçmişe dönük test edilemez; değerlendirme 2 haftalık kâğıt test verisiyle yapılır.
+
 ## Riskler ve açık noktalar
 
 - MT5'te GCM sembol adları ve vadeli sözleşme ayrıntıları çalışma anında doğrulanmalı; ilk çalıştırmada `--check`

@@ -43,3 +43,16 @@ def demo_client():
                                      content=[types.SimpleNamespace(type="text", text=json.dumps(out))])
 
     return types.SimpleNamespace(beta=types.SimpleNamespace(messages=types.SimpleNamespace(create=create)))
+
+
+def demo_board_ask(system, text, schema):
+    """The board in demo mode, without Claude: bull and bear vote by the signal's side, the risk desk says yes when
+    both higher timeframes agree."""
+    info = json.loads(text.split("\n", 1)[1])
+    up = info["sinyal"] == "alış"
+    htf = all((info.get("ust_zaman_dilimleri") or {}).values())
+    return {"bull": {"vote": "evet" if up else "hayır", "reason": "Demo: sinyal %s" % info["sinyal"]},
+            "bear": {"vote": "hayır" if up else "evet", "reason": "Demo: sinyal %s" % info["sinyal"]},
+            "risk": {"vote": "evet" if htf else "hayır",
+                     "reason": "Demo: üst zaman dilimleri %s" % ("aynı yönde" if htf else "farklı yönde")},
+            "summary": "Demo modu: kurul Claude'suz, basit kurallarla oy verdi."}
