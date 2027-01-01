@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "office", "index.html")
 
 
-def serve(state, host="127.0.0.1", port=8765, setup_fn=None, setup_status=None):
+def serve(state, host="127.0.0.1", port=8765, setup_fn=None, setup_status=None, page=PAGE):
     class H(BaseHTTPRequestHandler):
         def _send(self, code, ctype, body):
             self.send_response(code)
@@ -25,7 +25,7 @@ def serve(state, host="127.0.0.1", port=8765, setup_fn=None, setup_status=None):
                 body = json.dumps(snap, ensure_ascii=False, default=str).encode("utf-8")
                 return self._send(200, "application/json; charset=utf-8", body)
             if self.path in ("/", "/index.html"):
-                with open(PAGE, "rb") as fh:
+                with open(page, "rb") as fh:
                     return self._send(200, "text/html; charset=utf-8", fh.read())
             return self._send(404, "text/plain; charset=utf-8", b"yok")
 

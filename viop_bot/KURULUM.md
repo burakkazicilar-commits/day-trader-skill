@@ -1,8 +1,12 @@
-# VİOP botu: Windows kurulum rehberi
+# Trade botu: Windows kurulum rehberi
 
-Bu bot her işlem günü sabah piyasayı inceler, gün boyu senin stratejini (Süper Trend + trende ters dalga + tüm
-dalgayı yutan mum) takip eder ve işlemleri **kâğıt üzerinde** yapar: gerçek emir göndermez. Kararlar gerçek
-fiyatlarla verilir, yaklaşık VİOP komisyonuyla bir deftere yazılır ve gün sonunda kâr/zarar kartı gösterilir.
+Bot iki biçimde çalışır, ikisi de **kâğıt üzerinde**: gerçek emir göndermez.
+
+- **Portföy (varsayılan):** Bitcoin ve Ethereum'da Turtle, S&P 500 ve Nasdaq vadelilerinde IBS. Günlük mumlarla
+  çalışır, Python dışında bir şey istemez. Bilgisayar kapalıyken geçen günler sonradan işlenir.
+  `python -m viop_bot --office` ile başlar. Ayarlar: `trader\config.json` içinde `portfolio`.
+- **XU030 1 saatlik bot:** senin ilk stratejin (Süper Trend + dalgayı yutan mum). `python -m viop_bot --mode viop
+  --office` ile başlar. MetaTrader 5 ve sabah analizi bölümleri bu biçim içindir.
 
 Yatırım tavsiyesi değildir. Kâğıt işlem sonuçları gerçek işlemde aynı çıkmayabilir (kayma, dolum, likidite).
 
@@ -26,11 +30,11 @@ Git yoksa GitHub sayfasından "Code > Download ZIP" ile indirip bir klasöre aç
 ## 3. Önce demoyu gör (internet, MT5 ve anahtar gerekmez)
 
 ```
-python -m viop_bot --fake --office --day 2026-12-07
+python -m viop_bot --fake --office
 ```
 
-Tarayıcıda http://127.0.0.1:8765 adresini aç. Kayıtlı bir günü hızlandırılmış tekrar oynatır: ofisteki masalar
-çalışır, sabah raporu, işlem ve gün sonu kartı görünür. Kapatmak için komut penceresinde Ctrl+C.
+Tarayıcıda http://127.0.0.1:8765 adresini aç. Kayıtlı son 120 günü hızlandırılmış oynatır: ofisteki masalar
+çalışır, işlemler ve gün sonu kartları görünür. Kapatmak için komut penceresinde Ctrl+C.
 
 ## 4. MetaTrader 5 ve GCM demo hesabı (canlı VİOP fiyatları için)
 

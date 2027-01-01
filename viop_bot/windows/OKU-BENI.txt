@@ -1,79 +1,59 @@
-VİOP BOTU - 2 HAFTALIK KÂĞIT İŞLEM TESTİ
-=========================================
+TRADE BOTU - KÂĞIT İŞLEM TESTİ
+==============================
 
-Bu program BIST 30 vadelisinde senin stratejinle KÂĞIT ÜZERİNDE işlem yapar:
-gerçek emir göndermez. Kararları canlı fiyatlarla verir, işlemleri yaklaşık
-komisyonla deftere yazar, her akşam gün sonu kartını, 10 işlem gününün
-sonunda da 2 haftalık test özetini gösterir. Yatırım tavsiyesi değildir.
+Bu program dört piyasada KÂĞIT ÜZERİNDE işlem yapar, gerçek emir göndermez:
+  Bitcoin ve Ethereum : Turtle stratejisi
+  S&P 500 ve Nasdaq   : IBS stratejisi
+Kâğıt kasa 200.000 TL ve 4 parçadır: her piyasada en fazla bir pozisyon.
+Yatırım tavsiyesi değildir.
 
 BAŞLAMAK (bir kez)
 0) ZIP dosyasına sağ tıkla > "Tümünü ayıkla". Programı ZIP'in içinden
-   çalıştırma; ayıklanan klasördeki VIOP-Botu.exe'yi kullan. Klasördeki
-   "_internal" klasörünü silme, program onunla çalışır.
-1) VIOP-Botu.exe dosyasına çift tıkla. Siyah bir pencere açılır ve birkaç
-   saniye sonra tarayıcıda ofis ekranı açılır (http://127.0.0.1:8765).
+   çalıştırma. Klasördeki "_internal" klasörünü silme.
+1) VIOP-Botu.exe dosyasına çift tıkla. Siyah bir pencere açılır, birkaç
+   saniye sonra tarayıcıda ofis ekranı gelir (http://127.0.0.1:8765).
    Açılmazsa bu adresi tarayıcına kendin yaz.
-2) Sabah analizi için Claude Code (Claude üyeliğinle çalışır, ek ücret yok):
-   a) Başlat menüsünden "PowerShell" aç, şu satırı yapıştırıp Enter'a bas:
-        irm https://claude.ai/install.ps1 | iex
-   b) PowerShell'i kapatıp yeniden aç, "claude" yaz ve Enter'a bas.
-      Açılan ekranda /login yaz, tarayıcıda Claude hesabınla (Pro/Max)
-      giriş yap. Sonra pencereyi kapatabilirsin.
-   c) Kontrol.bat'a çift tıkla: "Claude Code" satırında giriş bilgin görünmeli.
-   Claude Code yoksa ya da o sabah cevap veremezse (giriş süresi dolmuş,
-   kullanım limiti), bot o günün yönünü yalnızca günlük trendden belirler.
-   Giriş belirli aralıklarla yenilenmelidir; Kontrol.bat ne zaman biteceğini
-   gösterir. Bitince 2b adımını tekrarla.
-   İstersen ofis ekranındaki kutuya Telegram bilgilerini de girebilirsin.
-3) (Önerilir) GCM Yatırım'ın MetaTrader 5 programını kur, ücretsiz VİOP demo
-   hesabıyla giriş yap ve açık bırak. Bot canlı vadeli fiyatlarını oradan okur
-   (emir göndermez). MT5 açık değilse 15 dakika gecikmeli veriyle çalışır.
+2) Kontrol.bat'a çift tıkla: dört piyasanın fiyatı ve Claude girişin görünmeli.
+   Claude yalnızca sabah notunu yazar; girişin yoksa bot aynı işlemleri yapar.
+   MetaTrader 5 gerekmez.
 
-2 HAFTA BOYUNCA HER İŞLEM GÜNÜ
-- Sabah 09:00'dan önce VIOP-Botu.exe'yi aç (veya Görev Zamanlayıcı ile
-  otomatik açtır) ve siyah pencereyi akşam 18:30'a kadar açık bırak.
-  Bilgisayar uyku moduna geçmesin.
-- 09:00 sabah raporu, 10:30-17:00 strateji taraması ve kâğıt işlem,
-  17:55 açık pozisyon kapanır, 18:30 gün sonu kartı.
-- Ofis ekranında: masaların çalışması, bugünün grafiği (giriş/çıkış
-  noktaları), açık pozisyonun anlık kâr/zararı, gün sonu kartı ve
-  "2 haftalık test" kartı (test günü, toplam net, kazanma oranı,
-  en büyük düşüş, sabah yön isabeti).
-- Bot bir gün açılmazsa sorun değil; o gün teste sayılmaz.
+HER GÜN
+- Bilgisayarın sürekli açık kalması gerekmez. Günde bir kez açman yeter: bot
+  kapalıyken geçen günleri, emirler piyasada bekliyormuş gibi sonradan işler.
+  Açık kalırsa işlemleri anında görürsün (Telegram bağlıysa telefonuna gelir).
+- 09:00 sabah raporu: hesap, açık pozisyonlar, bekleyen emir seviyeleri.
+- 18:30 gün sonu kartı: hesap, kapanan ve açık işlemler, kâr/zarar.
 
-RİSK İŞTAHI VE YÖNETİM KURULU
-- Sabah raporu her kontrat için yön ve güven puanı verir. İştah buna göre:
-    Yön net, puan 75 ve üstü : Yüksek, günde en fazla 2 işlem, stop 2 ATR, hedef 4 ATR
-    Yön net, puan 55-74      : Normal, günde 1 işlem, stop 2 ATR, hedef 4 ATR
-    Yön nötr                 : sinyal gelirse yönetim kurulu toplanır
-- Kurul: Boğa, Ayı ve Risk masaları sinyali Claude ile tartışıp oy verir.
-  Risk masası "hayır" derse işlem açılmaz. 3 üyeden en az 2'si "evet"
-  derse işlem düşük iştahla açılır: 1 işlem, stop 1 ATR, hedef 2 ATR.
-- Kurulun girmediği sinyaller "gölge işlem" olarak ayrı deftere yazılır,
-  hesaba katılmaz. 2 hafta sonunda test kartında "net yönlü günler",
-  "kurul girdi" ve "kurul girmedi (gölge)" sonuçlarını yan yana görürsün.
-- Kurul günde en fazla 3 kez toplanır; her toplantı Claude üyeliğinin
-  kullanım hakkından yer. Claude cevap veremezse sinyal gölgeye yazılır.
-- Yön net olan bir günde sabah yönüne ters sinyale kurul toplanmaz,
-  işlem açılmaz (kural 7).
+KURALLAR
+- Turtle: fiyat son 20 günün zirvesini aşarsa al, dibini kırarsa sat.
+  Çıkış: son 10 günün ters ucu ya da 2 ATR stop.
+- IBS: gün, aralığının en alt %10'unda kapanırsa ertesi açılışta al.
+  Çıkış: gün üst %25'te kapanınca ertesi açılış ya da 3 ATR stop.
+  (ATR: normal günlük hareket.)
+- Büyüklük stoptan hesaplanır: stopta kayıp, komisyon dahil hesabın en fazla
+  %1,5'i (başta 3.000 TL). Her işlemin stopu vardır.
+- Bot ilk açıldığında hemen işlem açmaz; yeni bir sinyal bekler.
 
-BİLMEN GEREKEN
-- Strateji seçici: ortalama ayda 1-2 işlem çıkarır. 2 haftada hiç işlem
-  olmayabilir. Bu durumda test kartı yine sabah yön isabetini gösterir.
-- Birkaç işlemlik sonuç, bir sistemin işe yaradığını kanıtlamaz.
+NE BEKLEMELİ (2018-2026 geçmiş testi)
+- Ayda ortalama 5 işlem. Ayların yaklaşık üçte biri zararla kapandı.
+- En kötü ay yaklaşık -%8,5, en büyük düşüş yaklaşık -%18.
+- Kazancın çoğu Bitcoin ve Ethereum'daki az sayıda büyük işlemden geldi;
+  Turtle işlemlerinin yarısından fazlası küçük zararla kapanır.
+- Birkaç haftalık sonuç bir şey kanıtlamaz, en az 3 ay izle.
+- Geçmiş sonuç geleceği garanti etmez.
 
 DİĞER DOSYALAR
-- Demo.bat: kayıtlı bir işlem gününü yaklaşık 4 dakikada canlı gibi
-  oynatır. Ekranı tanımak için; internet, MT5, anahtar gerekmez.
-- Kontrol.bat: MT5 bağlantısını, kontratı ve ayarları gösterir.
-- trader\config.json: komisyon oranı ve risk sınırları (Not Defteri ile aç).
+- Demo.bat: kayıtlı son 120 günü yaklaşık 3-4 dakikada oynatır. Asıl testin
+  kayıtlarına dokunmaz. İnternet gerekmez. Asıl bot açıkken çalıştırma.
+- trader\config.json: kasa ve risk ayarı (Not Defteri ile aç).
+- trader\state\portfoy: testin kayıtları. Yeni sürüme geçerken "trader"
+  klasörünü yeni klasöre taşırsan test kaldığı yerden devam eder.
 
 BİR SORUN OLURSA
 - Siyah pencerede hata yazarsa ve "Kapatmak için Enter'a bas" diyorsa,
   pencerenin ekran görüntüsünü ya da trader\hata.log dosyasını gönder.
-- Virüs programı (Windows Defender) dosyayı silerse ya da engellerse:
-  Windows Güvenliği > Virüs ve tehdit koruması > Koruma geçmişi bölümünden
-  "İzin ver" ile geri al. Program imzasız olduğu için bu yanlış alarm olabilir.
+- Windows Defender dosyayı engellerse: Windows Güvenliği > Virüs ve tehdit
+  koruması > Koruma geçmişi bölümünden "İzin ver" ile geri al.
 
 UYARI: Windows "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" >
 "Yine de çalıştır" ile açılır. Program imzasız olduğu için bu normaldir.

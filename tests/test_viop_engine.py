@@ -144,14 +144,14 @@ class MainTests(unittest.TestCase):
     def test_fake_replay_writes_a_day(self):
         from viop_bot.main import main
         d = tempfile.mkdtemp()
-        self.assertEqual(main(["--fake", "--state", d, "--speed", "0"]), 0)
+        self.assertEqual(main(["--mode", "viop", "--fake", "--state", d, "--speed", "0"]), 0)
         st = State(d)
         self.assertIn("SABAH RAPORU", st.read("morning", {}).get("text", ""))
         self.assertIn("Gün sonu", st.read("last_card", {}).get("text", ""))
 
     def test_check_with_fake_feed(self):
         from viop_bot.main import main
-        self.assertEqual(main(["--fake", "--check"]), 0)
+        self.assertEqual(main(["--mode", "viop", "--fake", "--check"]), 0)
 
 
 class WindowsConsole(unittest.TestCase):
@@ -164,7 +164,7 @@ class WindowsConsole(unittest.TestCase):
         old = sys.stdout
         sys.stdout = fake
         try:
-            rc = main(["--fake", "--check"])
+            rc = main(["--mode", "viop", "--fake", "--check"])
             sys.stdout.flush()
         finally:
             sys.stdout = old

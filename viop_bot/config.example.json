@@ -1,4 +1,64 @@
 {
+  "mode": "portfolio",
+  "portfolio": {
+    "start_equity_tl": 200000,
+    "risk_per_trade_pct": 1.5,
+    "max_notional_pct": 100,
+    "morning_time": "09:00",
+    "card_time": "18:30",
+    "target_days": 90,
+    "claude_comment": true,
+    "instruments": {
+      "BTC": {
+        "name": "Bitcoin",
+        "yahoo": "BTC-USD",
+        "session": "crypto",
+        "rule": "turtle",
+        "cost_per_side_pct": 0.06,
+        "carry_long_pct": 8.0
+      },
+      "ETH": {
+        "name": "Ethereum",
+        "yahoo": "ETH-USD",
+        "session": "crypto",
+        "rule": "turtle",
+        "cost_per_side_pct": 0.06,
+        "carry_long_pct": 8.0
+      },
+      "SP500": {
+        "name": "S&P 500",
+        "yahoo": "ES=F",
+        "session": "cme",
+        "rule": "ibs",
+        "cost_per_side_pct": 0.015,
+        "carry_long_pct": 2.5
+      },
+      "NASDAQ": {
+        "name": "Nasdaq",
+        "yahoo": "NQ=F",
+        "session": "cme",
+        "rule": "ibs",
+        "cost_per_side_pct": 0.015,
+        "carry_long_pct": 2.5
+      }
+    },
+    "rules": {
+      "turtle": {
+        "kind": "turtle",
+        "entry_days": 20,
+        "exit_days": 10,
+        "stop_atr": 2.0,
+        "atr_days": 20
+      },
+      "ibs": {
+        "kind": "ibs",
+        "entry_below": 0.1,
+        "exit_above": 0.75,
+        "stop_atr": 3.0,
+        "atr_days": 20
+      }
+    }
+  },
   "execution": "paper",
   "price_source": "mt5",
   "paper": {

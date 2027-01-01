@@ -4,6 +4,25 @@ import copy
 import json
 
 DEFAULTS = {
+    "mode": "portfolio",             # portfolio: Turtle + IBS on daily bars | viop: the XU030 1-hour bot
+    "portfolio": {
+        "start_equity_tl": 200000, "risk_per_trade_pct": 1.5, "max_notional_pct": 100,
+        "morning_time": "09:00", "card_time": "18:30", "target_days": 90, "claude_comment": True,
+        "instruments": {
+            "BTC": {"name": "Bitcoin", "yahoo": "BTC-USD", "session": "crypto", "rule": "turtle",
+                    "cost_per_side_pct": 0.06, "carry_long_pct": 8.0},
+            "ETH": {"name": "Ethereum", "yahoo": "ETH-USD", "session": "crypto", "rule": "turtle",
+                    "cost_per_side_pct": 0.06, "carry_long_pct": 8.0},
+            "SP500": {"name": "S&P 500", "yahoo": "ES=F", "session": "cme", "rule": "ibs",
+                      "cost_per_side_pct": 0.015, "carry_long_pct": 2.5},
+            "NASDAQ": {"name": "Nasdaq", "yahoo": "NQ=F", "session": "cme", "rule": "ibs",
+                       "cost_per_side_pct": 0.015, "carry_long_pct": 2.5},
+        },
+        "rules": {
+            "turtle": {"kind": "turtle", "entry_days": 20, "exit_days": 10, "stop_atr": 2.0, "atr_days": 20},
+            "ibs": {"kind": "ibs", "entry_below": 0.10, "exit_above": 0.75, "stop_atr": 3.0, "atr_days": 20},
+        },
+    },
     "execution": "paper",            # paper | mt5_demo (v1: paper only)
     "price_source": "mt5",           # mt5 | yahoo
     "paper": {"start_equity_tl": 50000, "commission_per_side_pct": 0.05, "exchange_fee_pct": 0.004,
@@ -94,6 +113,17 @@ def validate(cfg):
         a = cfg["appetite"][lvl]
         if a["stop_atr"] <= 0 or a["target_atr"] <= 0 or a["max_trades"] < 0:
             out.append("appetite.%s: stop_atr ve target_atr sıfırdan büyük, max_trades negatif olmamalı" % lvl)
+    if cfg["mode"] not in ("portfolio", "viop"):
+        out.append("mode 'portfolio' ya da 'viop' olmalı")
+    pf = cfg["portfolio"]
+    if not 0 < pf["risk_per_trade_pct"] <= 5:
+        out.append("portfolio.risk_per_trade_pct 0 ile 5 arasında olmalı")
+    for k, r in pf["rules"].items():
+        if r["stop_atr"] <= 0:
+            out.append("portfolio.rules.%s.stop_atr sıfırdan büyük olmalı (stopsuz işlem yok)" % k)
+    for k, i in pf["instruments"].items():
+        if i.get("rule") not in pf["rules"] or i.get("session") not in ("crypto", "cme"):
+            out.append("portfolio.instruments.%s: rule ya da session geçersiz" % k)
     if cfg["risk"]["max_contracts"] < 1:
         out.append("risk.max_contracts en az 1 olmalı")
     return out

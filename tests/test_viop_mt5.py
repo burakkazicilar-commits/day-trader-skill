@@ -37,7 +37,7 @@ class MT5Messages(unittest.TestCase):
         from viop_bot.main import main
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            self.assertEqual(main(["--fake", "--check"]), 0)
+            self.assertEqual(main(["--mode", "viop", "--fake", "--check"]), 0)
         self.assertNotIn("server_utc_offset_hours", buf.getvalue())
 
 

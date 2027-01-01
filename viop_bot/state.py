@@ -90,4 +90,5 @@ class State:
             "board": self.read("board", {}),
             "appetite": self.read("appetite", {}),
             "day_split": self.read("day_split", {}),
+            "portfolio": self.read("portfolio", {}),
         }

@@ -34,21 +34,7 @@ def _feed(args, cfg, clock):
     return YahooFeed(cfg)
 
 
-def check(cfg, feed):
-    print("Ayar kontrolü:", "tamam" if not validate(cfg) else "; ".join(validate(cfg)))
-    print("Fiyat kaynağı:", feed.name, "| yürütme:", cfg["execution"], "(gerçek emir gönderilmez)")
-    if hasattr(feed, "is_demo"):
-        print("MT5 hesabı:", "DEMO" if feed.is_demo() else "GERÇEK (bot yine de emir göndermez)")
-    for key in cfg["contracts"]:
-        try:
-            print("  %-5s sembol=%s  sözleşme=%s" % (key, feed.resolve_symbol(key), feed.contract_spec(key)))
-            now = dt.datetime.now(IST)
-            last = feed.closed_bars(key, "H1", 1, now)
-            hint = "; bir saatlik fark varsa mt5.server_utc_offset_hours ayarını düzeltin" if feed.name == "mt5" else ""
-            print("        son kapanmış saatlik mum: %s (şimdi %s)%s"
-                  % (last[-1]["t"].strftime("%d.%m %H:%M") if last else "yok", now.strftime("%H:%M"), hint))
-        except Exception as e:  # noqa: BLE001
-            print("  %-5s HATA: %s" % (key, e))
+def check_claude(cfg):
     backend = cfg["analyst"].get("backend", "claude_code")
     print("Sabah analizi:", {"claude_code": "Claude Code (üyeliğin)", "api": "Claude API (ücretli)",
                              "none": "Claude'suz (günlük trend)"}.get(backend, backend))
@@ -69,6 +55,24 @@ def check(cfg, feed):
                 print("  Claude Code çalıştırılamadı: %s" % e)
     elif backend == "api":
         print("  API anahtarı:", "var" if os.environ.get("ANTHROPIC_API_KEY") else "yok")
+
+
+def check(cfg, feed):
+    print("Ayar kontrolü:", "tamam" if not validate(cfg) else "; ".join(validate(cfg)))
+    print("Fiyat kaynağı:", feed.name, "| yürütme:", cfg["execution"], "(gerçek emir gönderilmez)")
+    if hasattr(feed, "is_demo"):
+        print("MT5 hesabı:", "DEMO" if feed.is_demo() else "GERÇEK (bot yine de emir göndermez)")
+    for key in cfg["contracts"]:
+        try:
+            print("  %-5s sembol=%s  sözleşme=%s" % (key, feed.resolve_symbol(key), feed.contract_spec(key)))
+            now = dt.datetime.now(IST)
+            last = feed.closed_bars(key, "H1", 1, now)
+            hint = "; bir saatlik fark varsa mt5.server_utc_offset_hours ayarını düzeltin" if feed.name == "mt5" else ""
+            print("        son kapanmış saatlik mum: %s (şimdi %s)%s"
+                  % (last[-1]["t"].strftime("%d.%m %H:%M") if last else "yok", now.strftime("%H:%M"), hint))
+        except Exception as e:  # noqa: BLE001
+            print("  %-5s HATA: %s" % (key, e))
+    check_claude(cfg)
     print("Telegram:", "açık" if cfg["telegram"].get("enabled") and os.environ.get("TELEGRAM_BOT_TOKEN") else "kapalı")
     return 0
 
@@ -92,6 +96,8 @@ def main(argv=None):
     _utf8_console()
     ap = argparse.ArgumentParser(prog="viop_bot", description="VİOP günlük analiz ve kâğıt işlem botu")
     ap.add_argument("--config", help="ayar dosyası (varsayılan: trader/config.json varsa o)")
+    ap.add_argument("--mode", choices=["portfolio", "viop"],
+                    help="portfolio: Turtle + IBS, günlük (varsayılan); viop: XU030 1 saatlik bot")
     ap.add_argument("--feed", choices=["mt5", "yahoo"])
     ap.add_argument("--state", help="durum klasörü (varsayılan: ayardaki state_dir)")
     ap.add_argument("--office", action="store_true", help="ofis ekranını http://127.0.0.1:8765 adresinde aç")
@@ -109,6 +115,9 @@ def main(argv=None):
     if problems:
         print("Ayar hataları:\n- " + "\n- ".join(problems))
         return 2
+    if (args.mode or cfg["mode"]) == "portfolio":
+        from .daily_main import run
+        return run(args, cfg, path)
     clock = _Clock()
     feed = _feed(args, cfg, clock)
     if args.check:

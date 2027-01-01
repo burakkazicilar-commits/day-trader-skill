@@ -31,7 +31,7 @@ class Demo(unittest.TestCase):
 
     def test_snapshot_has_intraday_chart_with_trade(self):
         d = tempfile.mkdtemp()
-        self.assertEqual(main(["--fake", "--day", "2026-12-07", "--state", d, "--speed", "0"]), 0)
+        self.assertEqual(main(["--mode", "viop", "--fake", "--day", "2026-12-07", "--state", d, "--speed", "0"]), 0)
         chart = State(d).office_snapshot()["chart"]
         x = chart["XU030"]
         self.assertGreaterEqual(len(x["bars"]), 7)

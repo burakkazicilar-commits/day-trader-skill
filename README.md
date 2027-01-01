@@ -217,7 +217,7 @@ MIT. Made by [Jake Schincariol](https://opusjake.ai).
 
 ## VİOP botu (Türkçe)
 
-`viop_bot/` klasöründe Borsa İstanbul VİOP için günlük analiz ve kâğıt işlem botu var: her sabah haberleri,
-takvimi ve piyasayı inceleyip Claude ile günün yönünü çıkarır, BIST 30 vadelisinde Süper Trend + tüm dalgayı yutan
-mum kuralıyla kâğıt üzerinde işlem yapar, gün sonunda yaklaşık komisyonlu kâr/zarar kartını Telegram'a ve
-tarayıcıdaki animasyonlu ofis ekranına gönderir. Gerçek emir göndermez. Kurulum: `viop_bot/KURULUM.md`.
+`viop_bot/` klasöründe kâğıt işlem yapan bir trade botu var. Varsayılan biçimde Bitcoin ve Ethereum'da Turtle,
+S&P 500 ve Nasdaq'ta IBS stratejisini günlük mumlarla uygular; her işlemin stopu vardır, durumu tarayıcıdaki
+animasyonlu ofis ekranında gösterir. İstenirse eski XU030 1 saatlik biçimde de çalışır. Gerçek emir göndermez.
+Kurulum: `viop_bot/KURULUM.md`.

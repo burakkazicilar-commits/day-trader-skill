@@ -234,6 +234,25 @@ günlük; deneme akışı yerine `/api/state` verisi).
 - Kurul günde en fazla 3 kez toplanır. Claude cevap veremezse (kurulu değil, limit, bozuk cevap) gölge.
 - Kurulun kararları geçmişe dönük test edilemez; değerlendirme 2 haftalık kâğıt test verisiyle yapılır.
 
+## Günlük portföy biçimi (01.01.2027, kullanıcı onaylı, varsayılan)
+
+- Kullanıcı XU030 1 saatlik stratejiyi bırakıp şunu onayladı: Bitcoin ve Ethereum'da Turtle 20/10, S&P 500 ve Nasdaq
+  vadelisinde IBS, 200.000 TL kâğıt kasa, 4 parça, her işlemde stop.
+- `daily_rules.step()` tek bir günlük mumu işler. Canlı motor ve `daily_backtest` aynı fonksiyonu çağırır.
+- IBS stopu 3 ATR: 2006-2016'da seçildi, 2017-2026'da işlem başı kazancın yaklaşık %90'ını korudu. 1 ATR stop kazancı
+  yaklaşık yarıya indiriyordu. Turtle stopu kendi kuralındaki 2 ATR.
+- İşlem başı risk %1,5 (komisyon dahil). 2018-2026 geçmiş testi: ayda 5 işlem, en büyük düşüş %18, 2022 sonrası yılda
+  ortalama %22. Kazancın çoğu Turtle'dan geldi.
+- Bilgisayar kapalıyken geçen günler günlük mumlardan, emirler piyasada bekliyormuş gibi işlenir. Giriş gününde stopun
+  önce mi sonra mı görüldüğü bilinmiyorsa kötü durum varsayılır. İlk açılışta geçmişteki kırılımlara girilmez.
+- Gün tanımı: kripto UTC günü; CME vadelileri New York saatiyle 18:00-17:00. Yahoo'nun boş bıraktığı dünkü kripto mumu
+  saatlik veriden kurulur, kurulamazsa o piyasa beklemeye alınır.
+- Pozisyonun tek kaynağı defterdir (`book.json`); emir ve gün bilgisi `slots.json` içindedir. Yarıda kalan bir yazma
+  aynı işlemi iki kez açamaz.
+- Claude yalnızca sabah notu yazar, işlemlere karışmaz. Kazanç TL büyüklüğe fiyat yüzdesi uygulanarak hesaplanır; kurun
+  teminata etkisi katılmaz.
+- Eski biçim `--mode viop` ile durur.
+
 ## Riskler ve açık noktalar
 
 - MT5'te GCM sembol adları ve vadeli sözleşme ayrıntıları çalışma anında doğrulanmalı; ilk çalıştırmada `--check`

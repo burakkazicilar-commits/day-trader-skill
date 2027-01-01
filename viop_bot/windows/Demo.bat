@@ -1,4 +1,4 @@
 @echo off
-REM Demo: kayitli bir islem gununu yaklasik 4 dakikada canli gibi oynatir.
-REM Internet, MT5 ve anahtar gerekmez.
-"%~dp0VIOP-Botu.exe" --fake --office --day 2026-12-07
+REM Demo: kayitli son 120 gunu yaklasik 3-4 dakikada oynatir.
+REM Internet ve anahtar gerekmez, asil testin kayitlarina dokunmaz.
+"%~dp0VIOP-Botu.exe" --fake --office
